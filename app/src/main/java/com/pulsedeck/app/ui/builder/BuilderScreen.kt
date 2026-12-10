@@ -118,9 +118,15 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
                 )
 
                 ChoiceRow(
-                    options = listOf(GoalKind.DISTANCE to "Distance goal", GoalKind.ROUNDS to "Rounds"),
+                    options = listOf(GoalKind.ROUNDS to "Rounds", GoalKind.DISTANCE to "Distance goal (running)"),
                     selected = draft.goalKind,
-                    onSelect = { k -> viewModel.edit { it.copy(goalKind = k) } },
+                    onSelect = { k ->
+                        viewModel.edit {
+                            // Switching an untouched 40/20 workout to running suggests a 3:00 run / 1:00 walk.
+                            if (k == GoalKind.DISTANCE && it.workSec == 40 && it.restSec == 20) it.copy(goalKind = k, workSec = 180, restSec = 60)
+                            else it.copy(goalKind = k)
+                        }
+                    },
                 )
 
                 state.preview?.let { PlanCard(it, isDistance = draft.goalKind == GoalKind.DISTANCE) }

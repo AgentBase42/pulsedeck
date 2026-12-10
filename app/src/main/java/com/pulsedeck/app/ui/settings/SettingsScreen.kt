@@ -27,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.pulsedeck.app.BuildConfig
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.ui.components.ChoiceRow
@@ -86,7 +87,13 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             Text("Cues", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ToggleRow("Beeps", "Countdown beeps and a tone at each phase change", settings.sound, viewModel::setSound)
             ToggleRow("Vibration", "Buzz at each phase change, handy with music on", settings.vibration, viewModel::setVibration)
-            ToggleRow("Voice", "Says \"Run\", \"Walk\" and \"Goal reached\" out loud", settings.voice, viewModel::setVoice)
+            ToggleRow("Voice", "Says each phase out loud, like \"Work\", \"Rest\" or \"Run\"", settings.voice, viewModel::setVoice)
+
+            Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+            ListItem(
+                headlineContent = { Text("PulseDeck ${BuildConfig.VERSION_NAME}") },
+                supportingContent = { Text("A Wise Wallet Wares product. Smart picks and sharp tools.") },
+            )
         }
     }
 }

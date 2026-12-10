@@ -8,7 +8,10 @@ plugins {
 
 android {
     namespace = "com.pulsedeck.app"
-    compileSdk = 37
+    // Compose 1.13 needs the Android 37.1 APIs at compile time (minor SDK release).
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.pulsedeck.app"
@@ -34,6 +37,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

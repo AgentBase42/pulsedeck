@@ -1,21 +1,27 @@
 # PulseDeck
 
-An interval and Tabata timer for Android that can plan your intervals around a distance goal.
+**A workout timer by Wise Wallet Wares.** Tabata, HIIT, circuits, EMOM: set your work, rest, rounds and sets, hit start, and PulseDeck counts you through it with beeps, vibration and voice cues.
 
-Set a 3:00 run / 1:00 walk and a 3.5 km goal and PulseDeck works out how many intervals you need:
-
-- **Treadmill:** enter your run and walk speeds. PulseDeck plans it up front and trims the last interval so you land exactly on the goal (for example 6 rounds + a 0:57 final run).
-- **Outdoors:** GPS tracks your real distance and PulseDeck adds rounds until you reach the goal, then moves to your cool-down.
+It also works for running. Give a run/walk workout a distance goal and PulseDeck works out how many intervals you need to hit it.
 
 ## Features
 
+**Workout timer (the core)**
+
 - Quick Tabata (20s / 10s × 8) in one tap
-- Custom workouts: get ready, warm-up, work, rest, rounds, sets, rest between sets, cool-down
-- Distance goals by treadmill speeds or GPS, in km or miles
-- Saved workouts, each drawn as a strip of run and walk blocks
+- Custom workouts with a start phase (get ready and warm-up), work and rest intervals, rounds, sets with rest between sets, and a finish phase (cool-down)
+- Saved workouts, each drawn as a strip of work and rest blocks so you see the whole session at a glance
 - Runs with the screen off as a foreground service, with pause, skip and stop on the lock screen
-- Beeps, vibration and spoken cues ("Run", "Walk", "Goal reached"), each switchable
+- Beeps, vibration and spoken cues, each switchable
 - Edge-to-edge, with two-pane layouts on tablets and foldables
+
+**Running mode (optional)**
+
+Set a 3:00 run / 1:00 walk and a 3.5 km goal, and PulseDeck adds or drops intervals to match:
+
+- **Treadmill:** enter your run, walk, warm-up and cool-down speeds. PulseDeck plans it up front and trims the last interval so you land exactly on the goal (for example 6 rounds + a 0:57 final run).
+- **Outdoors:** GPS tracks your real distance and PulseDeck adds rounds until you reach the goal, then moves to your cool-down.
+- Kilometers or miles.
 
 ## Stack
 
@@ -44,3 +50,7 @@ Follows guidance from [android/skills](https://github.com/android/skills):
 ```
 
 Requires JDK 17+ and the Android SDK (compileSdk 37).
+
+---
+
+PulseDeck is a Wise Wallet Wares product.

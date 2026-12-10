@@ -85,7 +85,16 @@ fun HomeScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text("Workouts") },
+                title = {
+                    Column {
+                        Text("PulseDeck")
+                        Text(
+                            "Workout timer by Wise Wallet Wares",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
                 actions = {
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
                 },
@@ -117,7 +126,7 @@ fun HomeScreen(
             if (!state.loading && state.workouts.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        "No saved workouts yet. Build one with a distance goal and PulseDeck works out the intervals.",
+                        "No saved workouts yet. Build your own intervals, or add a distance goal for a run and PulseDeck works out the rounds.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp),
