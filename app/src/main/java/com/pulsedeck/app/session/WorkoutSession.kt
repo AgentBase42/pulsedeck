@@ -201,14 +201,16 @@ class WorkoutSession @Inject constructor(
         val s = settings.value
         // After a long sleep several segments may have passed; only cue the latest one.
         events.lastOrNull { it is TimerEvent.SegmentStarted }?.let {
-            cues.phaseStart(s, phaseLabel((it as TimerEvent.SegmentStarted).segment, c))
+            val segment = (it as TimerEvent.SegmentStarted).segment
+            val line = CoachLines.phase(s.coachStyle, cueMoment(segment, c), phaseLabel(segment, c), segment.durationMs)
+            cues.phaseStart(s, line)
         }
         for (event in events) {
             when (event) {
                 is TimerEvent.Countdown -> cues.countdown(s, event.secondsLeft)
-                TimerEvent.GoalReached -> cues.announce(s, "Goal reached")
+                TimerEvent.GoalReached -> cues.announce(s, CoachLines.moment(s.coachStyle, CueMoment.GOAL, "Goal reached"))
                 TimerEvent.Finished -> {
-                    cues.announce(s, "Workout complete")
+                    cues.announce(s, CoachLines.moment(s.coachStyle, CueMoment.FINISH, "Workout complete"))
                     saveToLog(c)
                 }
                 is TimerEvent.SegmentStarted, is TimerEvent.RoundAdded -> Unit

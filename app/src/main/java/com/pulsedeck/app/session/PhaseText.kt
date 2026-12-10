@@ -21,3 +21,15 @@ fun phaseLabel(type: PhaseType, config: IntervalConfig): String {
 /** The segment's own name (a move like "Burpees" or a custom rest name) when it has one. */
 fun phaseLabel(segment: Segment, config: IntervalConfig): String =
     segment.label?.takeIf { it.isNotBlank() } ?: phaseLabel(segment.type, config)
+
+/** Which coach line fits this segment. The last work block only counts when the round count is fixed. */
+fun cueMoment(segment: Segment, config: IntervalConfig): CueMoment = when (segment.type) {
+    PhaseType.PREPARE -> CueMoment.GET_READY
+    PhaseType.WARMUP -> CueMoment.WARMUP
+    PhaseType.WORK ->
+        if (config.goal is Goal.Rounds && segment.round == config.rounds && segment.set == config.sets) CueMoment.LAST_WORK
+        else CueMoment.WORK
+    PhaseType.REST -> CueMoment.REST
+    PhaseType.SET_REST -> CueMoment.SET_REST
+    PhaseType.COOLDOWN -> CueMoment.COOLDOWN
+}

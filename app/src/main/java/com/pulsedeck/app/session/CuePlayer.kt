@@ -95,10 +95,10 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
     }
 
     /** Speaks a short sample with the given settings, so the user hears a choice before a workout. */
-    suspend fun preview(settings: UserSettings) {
+    suspend fun preview(settings: UserSettings, text: String = "Work. Three, two, one. Rest.") {
         if (!ensureTts().await()) return
         voiceSettings = settings
-        speak("Work. Three, two, one. Rest.")
+        speak(text)
     }
 
     /** Frees the engine after a settings preview, unless a workout is using it. */

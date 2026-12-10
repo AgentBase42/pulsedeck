@@ -8,6 +8,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.LaunchedEffect
 import com.pulsedeck.app.data.VoicePitch
 import com.pulsedeck.app.data.VoiceSpeed
+import com.pulsedeck.app.session.CoachLines
+import com.pulsedeck.app.session.CoachStyle
+import com.pulsedeck.app.session.CueMoment
 import com.pulsedeck.app.session.CuePlayer
 import com.pulsedeck.app.session.VoiceOption
 import android.net.Uri
@@ -175,6 +178,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             repository.setVoicePitch(pitch)
             cues.preview(settings.value.copy(voicePitch = pitch))
+        }
+    }
+    fun setCoachStyle(style: CoachStyle) {
+        viewModelScope.launch {
+            repository.setCoachStyle(style)
+            cues.preview(settings.value.copy(coachStyle = style), CoachLines.phase(style, CueMoment.WORK, "Work", 20_000))
         }
     }
     fun previewVoice() {
@@ -399,7 +408,52 @@ private fun VoiceOptions(settings: UserSettings, viewModel: SettingsViewModel) {
         onSelect = viewModel::setVoicePitch,
     )
 
+    var pickingStyle by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text("Coach style") },
+        supportingContent = { Text(coachStyleName(settings.coachStyle)) },
+        modifier = Modifier.padding(top = 8.dp).clickable(onClickLabel = "Choose a coach style") { pickingStyle = true },
+    )
+    if (pickingStyle) CoachStylePicker(settings.coachStyle, onPick = viewModel::setCoachStyle, onDone = { pickingStyle = false })
+
     if (picking) VoicePicker(voices, settings.voiceName, onPick = viewModel::setVoiceName, onDone = { picking = false })
+}
+
+private fun coachStyleName(style: CoachStyle) = when (style) {
+    CoachStyle.PLAIN -> "Plain"
+    CoachStyle.CALM -> "Calm"
+    CoachStyle.HYPE -> "Hype"
+    CoachStyle.DRILL -> "Drill"
+    CoachStyle.INSPIRATIONAL -> "Inspirational"
+}
+
+private fun coachStyleExample(style: CoachStyle) = when (style) {
+    CoachStyle.PLAIN -> "Just the phase name: \"Work\", \"Rest\""
+    CoachStyle.CALM -> "\"Work. Steady and strong.\""
+    CoachStyle.HYPE -> "\"Work. Go go go!\""
+    CoachStyle.DRILL -> "\"Work. No quitting. Push.\""
+    CoachStyle.INSPIRATIONAL -> "\"Work. Discomfort is where you grow.\""
+}
+
+@Composable
+private fun CoachStylePicker(selected: CoachStyle, onPick: (CoachStyle) -> Unit, onDone: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Coach style") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                CoachStyle.entries.forEach { style ->
+                    VoiceRow(coachStyleName(style), coachStyleExample(style), style == selected) { onPick(style) }
+                }
+                Text(
+                    "Tap a style to hear it. Short phases (under 8 seconds) only get the phase name.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text("Done") } },
+    )
 }
 
 @Composable
