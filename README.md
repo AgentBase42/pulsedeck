@@ -87,6 +87,10 @@ Follows guidance from [android/skills](https://github.com/android/skills):
 
 Requires JDK 17+ and the Android SDK (compileSdk 37).
 
+## Releasing
+
+See [docs/release.md](docs/release.md) for signing, Play Console setup, the Data safety answers and the pre-launch checklist, and [docs/play-store-listing.md](docs/play-store-listing.md) for the store copy. Crash reports come from Android vitals in Play Console, so no crash SDK is bundled.
+
 ## Privacy
 
 See [docs/privacy-policy.md](docs/privacy-policy.md). The same text is in the app under Settings, Privacy policy.

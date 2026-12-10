@@ -24,6 +24,9 @@ jobs:
         run: ./gradlew :core:timer:test :core:wire:test :app:testDebugUnitTest --stacktrace
       - name: Build debug APKs (phone and watch)
         run: ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
+      # Catches R8 shrinking problems early; the release bundles here are unsigned.
+      - name: Check release builds
+        run: ./gradlew :app:bundleRelease :wear:bundleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: pulsedeck-debug-apk

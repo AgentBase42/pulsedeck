@@ -122,6 +122,7 @@ internal fun PhaseFloodWorkout(
             fontSize = 64.sp,
             lineHeight = 64.sp,
             maxLines = 1,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         BasicText(
             Format.countdown(s.segmentRemainingMs),
@@ -129,7 +130,7 @@ internal fun PhaseFloodWorkout(
             maxLines = 1,
             // Fill the width on any phone; step sizes keep the digits from jittering each second.
             autoSize = TextAutoSize.StepBased(minFontSize = 72.sp, maxFontSize = 220.sp, stepSize = 4.sp),
-            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.fillMaxWidth(),
         )
         Text(
             if (paused) "Paused" else phaseSubline(state, unit),

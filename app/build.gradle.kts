@@ -17,15 +17,30 @@ android {
         applicationId = "com.pulsedeck.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // CI passes -PversionCode=<run number> for store uploads; local builds use 1.
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing comes from CI secrets (see docs/release.md); without them the release build is unsigned.
+    val keystorePath = System.getenv("PULSEDECK_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("PULSEDECK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PULSEDECK_KEY_ALIAS")
+                keyPassword = System.getenv("PULSEDECK_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

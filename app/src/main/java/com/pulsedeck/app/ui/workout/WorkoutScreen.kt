@@ -54,7 +54,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -184,14 +187,16 @@ private fun PulseRing(state: SessionState, unit: DistanceUnit, modifier: Modifie
                 color = color,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-            )
-            Text(
-                Format.countdown(s.segmentRemainingMs),
-                style = CountdownStyle,
-                color = if (paused) PulseColors.InkSoft else PulseColors.Ink,
-                // Announce phase changes to TalkBack users without reading every second.
+                // TalkBack announces each new phase; the countdown itself is not a live region, or it would talk every second.
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            // Auto-sized so large system font sizes still fit inside the ring.
+            BasicText(
+                Format.countdown(s.segmentRemainingMs),
+                style = CountdownStyle.copy(color = if (paused) PulseColors.InkSoft else PulseColors.Ink, textAlign = TextAlign.Center),
                 maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = CountdownStyle.fontSize, stepSize = 4.sp),
+                modifier = Modifier.fillMaxWidth(0.72f),
             )
             Text(
                 phaseSubline(state, unit),
