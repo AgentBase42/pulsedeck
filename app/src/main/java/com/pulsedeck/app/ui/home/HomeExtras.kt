@@ -141,7 +141,7 @@ private fun PresetCard(preset: Preset, onOpen: (String) -> Unit, onStart: (Inter
             )
             FilledIconButton(
                 onClick = { onStart(preset.config) },
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
             ) { Icon(Icons.Filled.PlayArrow, contentDescription = "Start ${preset.config.name}") }
