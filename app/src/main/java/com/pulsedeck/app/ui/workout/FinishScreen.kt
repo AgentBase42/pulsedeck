@@ -23,6 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import com.pulsedeck.app.share.ShareCard
+import com.pulsedeck.app.share.ShareCardData
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -138,6 +146,28 @@ internal fun FinishScreen(
             }
 
             Spacer(Modifier.weight(1f).height(24.dp))
+            val context = LocalContext.current
+            OutlinedButton(
+                onClick = {
+                    ShareCard.share(
+                        context,
+                        ShareCardData(
+                            workoutName = state.config.name,
+                            dateLine = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())),
+                            stats = buildList {
+                                add("Time" to Format.duration(s.elapsedMs))
+                                s.distanceMeters?.let { add("Distance" to Format.distance(it, unit)) }
+                                add("Rounds" to (s.segments.maxOfOrNull { it.round } ?: 0).toString())
+                            },
+                        ),
+                    )
+                },
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
+                shape = RoundedCornerShape(28.dp),
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null, tint = PulseColors.Ink)
+                Text("  Share", color = PulseColors.Ink, fontWeight = FontWeight.Bold)
+            }
             Button(
                 onClick = {
                     if (!stats.isEmpty) onSaveStats(stats)

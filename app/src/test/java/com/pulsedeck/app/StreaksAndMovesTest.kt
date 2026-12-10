@@ -42,3 +42,13 @@ class StreaksAndMovesTest {
         assertEquals(Presets.all.size, Presets.all.map { it.id }.toSet().size)
     }
 }
+
+class CsvTest {
+    @Test
+    fun `csv quotes commas and quotes and defuses formulas`() {
+        assertEquals("Leg day", com.pulsedeck.app.data.BackupManager.csv("Leg day"))
+        assertEquals("\"Squats, lunges\"", com.pulsedeck.app.data.BackupManager.csv("Squats, lunges"))
+        assertEquals("\"He said \"\"go\"\"\"", com.pulsedeck.app.data.BackupManager.csv("He said \"go\""))
+        assertEquals("'=SUM(A1)", com.pulsedeck.app.data.BackupManager.csv("=SUM(A1)"))
+    }
+}

@@ -25,6 +25,11 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Every finished workout is saved to the log automatically. Add calories, average heart rate, effort (1–10) and notes on the finish screen or later
 - The Log page shows your week, month or year: workouts, total time, distance, calories, average effort and a minutes-trained chart. You can add workouts you did without the timer, and edit or delete any entry
 
+**Share and back up**
+
+- Share a 4:5 summary image (sized for TikTok, Instagram and Pinterest) from the finish screen or any log entry, branded "PulseDeck by Wise Wallet Wares"
+- Android Auto Backup to the user's Google account, plus a backup file you can save anywhere and restore from, and a CSV export of the log
+
 **Two workout screens**
 
 - **Pulse Ring** (default): a dark, low-glare screen with a glowing countdown ring. Lime means work, blue means rest.

@@ -18,6 +18,9 @@ interface WorkoutDao {
     @Upsert
     suspend fun upsert(workout: WorkoutEntity): Long
 
+    @Query("SELECT * FROM workouts")
+    suspend fun getAll(): List<WorkoutEntity>
+
     @Query("DELETE FROM workouts WHERE id = :id")
     suspend fun delete(id: Long)
 }

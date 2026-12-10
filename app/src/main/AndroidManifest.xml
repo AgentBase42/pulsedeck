@@ -42,6 +42,17 @@
                 android:value="User-started interval workout timer that must keep counting and cueing while the screen is off." />
         </service>
 
+        <!-- Shares the workout summary image with other apps. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Home screen widget: one-tap Quick Tabata or the latest saved workout. -->
         <receiver
             android:name=".widget.QuickStartWidget"

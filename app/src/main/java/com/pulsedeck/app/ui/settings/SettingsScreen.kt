@@ -1,5 +1,10 @@
 package com.pulsedeck.app.ui.settings
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,6 +33,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.BuildConfig
+import com.pulsedeck.app.data.BackupManager
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutStyle
@@ -35,6 +41,10 @@ import com.pulsedeck.app.ui.components.ChoiceRow
 import com.pulsedeck.app.ui.components.StepperRow
 import com.pulsedeck.core.timer.DistanceUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +52,40 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val repository: SettingsRepository,
+    private val backup: BackupManager,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+    /** Result of the last backup action, shown under the buttons. */
+    val dataMessage = MutableStateFlow<String?>(null)
+
+    fun exportBackup(uri: Uri) = runDataAction("Backup saved.") {
+        context.contentResolver.openOutputStream(uri)?.use { backup.export(it) } ?: error("Couldn't open that file")
+    }
+
+    fun exportCsv(uri: Uri) = runDataAction("Log exported.") {
+        context.contentResolver.openOutputStream(uri)?.use { backup.exportLogCsv(it) } ?: error("Couldn't open that file")
+    }
+
+    fun restore(uri: Uri) {
+        viewModelScope.launch {
+            dataMessage.value = runCatching {
+                val result = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { backup.restore(it) } ?: error("Couldn't open that file")
+                }
+                "Restored ${result.workoutsAdded} workouts and ${result.logAdded} log entries. Anything already here was kept."
+            }.getOrElse { "That file couldn't be restored. Pick a PulseDeck backup (.json)." }
+        }
+    }
+
+    private fun runDataAction(success: String, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            dataMessage.value = runCatching { withContext(Dispatchers.IO) { block() } }
+                .fold(onSuccess = { success }, onFailure = { "Something went wrong: ${it.message}" })
+        }
+    }
+
     val settings: StateFlow<UserSettings> =
         repository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserSettings())
 
@@ -126,6 +169,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 viewModel::setDuckMusic,
             )
 
+            DataSection(viewModel)
+
             Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ListItem(
                 headlineContent = { Text("PulseDeck by Wise Wallet Wares") },
@@ -143,4 +188,41 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
     )
+}
+
+@Composable
+private fun DataSection(viewModel: SettingsViewModel) {
+    val message by viewModel.dataMessage.collectAsStateWithLifecycle()
+    val today = java.time.LocalDate.now().toString()
+    val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let(viewModel::exportBackup)
+    }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        uri?.let(viewModel::exportCsv)
+    }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::restore)
+    }
+    Text("Your data", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+    Text(
+        "Your workouts and log back up to your Google account automatically. You can also keep your own copy.",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+    )
+    ListItem(
+        headlineContent = { Text("Save a backup file") },
+        supportingContent = { Text("Workouts and log, to Drive, Downloads or anywhere you like") },
+        modifier = Modifier.clickable { exportBackup.launch("pulsedeck-backup-$today.json") },
+    )
+    ListItem(
+        headlineContent = { Text("Restore from a backup file") },
+        supportingContent = { Text("Adds what's in the file; nothing here is deleted") },
+        modifier = Modifier.clickable { restore.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+    )
+    ListItem(
+        headlineContent = { Text("Export log as CSV") },
+        supportingContent = { Text("Open it in Sheets or Excel") },
+        modifier = Modifier.clickable { exportCsv.launch("pulsedeck-log-$today.csv") },
+    )
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 }

@@ -34,6 +34,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.pulsedeck.app.share.ShareCard
+import com.pulsedeck.app.share.ShareCardData
+import com.pulsedeck.core.timer.Format
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -138,6 +142,26 @@ fun LogEntrySheet(
                 colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
             ) { Text("Save", fontWeight = FontWeight.ExtraBold) }
             if (entry != null) {
+                val context = LocalContext.current
+                OutlinedButton(
+                    onClick = {
+                        ShareCard.share(
+                            context,
+                            ShareCardData(
+                                workoutName = entry.name,
+                                dateLine = Instant.ofEpochMilli(entry.finishedAt).atZone(zone)
+                                    .format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())),
+                                stats = buildList {
+                                    add("Time" to Format.duration(entry.durationMs))
+                                    entry.distanceMeters?.takeIf { it > 0 }?.let { add("Distance" to Format.distance(it, unit)) }
+                                    entry.calories?.let { add("Calories" to it.toString()) }
+                                    if (size < 3 && entry.rounds > 0) add("Rounds" to entry.rounds.toString())
+                                },
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Share") }
                 TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Delete from log", color = MaterialTheme.colorScheme.error) }
             }
         }

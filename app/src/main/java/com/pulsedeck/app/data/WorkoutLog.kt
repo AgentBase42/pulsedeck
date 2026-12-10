@@ -24,6 +24,7 @@ enum class LogKind(val label: String) {
  * One finished workout. Timer fields are filled in automatically when a workout ends; the stats
  * (calories, heart rate, effort, notes) are optional and entered by the user afterwards.
  */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "workout_log", indices = [Index("finishedAt")])
 data class WorkoutLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -62,6 +63,9 @@ interface WorkoutLogDao {
     @Upsert
     suspend fun upsert(entry: WorkoutLogEntity): Long
 
+    @Query("SELECT * FROM workout_log ORDER BY finishedAt DESC")
+    suspend fun getAll(): List<WorkoutLogEntity>
+
     @Query("DELETE FROM workout_log WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -72,6 +76,7 @@ class WorkoutLogRepository @Inject constructor(private val dao: WorkoutLogDao) {
     fun observe(id: Long): Flow<WorkoutLogEntity?> = dao.observe(id)
     fun observeFinishTimesSince(fromMillis: Long): Flow<List<Long>> = dao.observeFinishTimesSince(fromMillis)
     suspend fun get(id: Long): WorkoutLogEntity? = dao.get(id)
+    suspend fun getAll(): List<WorkoutLogEntity> = dao.getAll()
 
     /** Inserts when the id is 0, otherwise replaces. Returns the row id. */
     suspend fun save(entry: WorkoutLogEntity): Long {

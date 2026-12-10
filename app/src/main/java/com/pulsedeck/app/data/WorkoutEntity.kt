@@ -9,6 +9,7 @@ import com.pulsedeck.core.timer.Goal
 import com.pulsedeck.core.timer.IntervalConfig
 
 /** Flat row for a saved workout. The goal is stored as a type tag plus nullable columns. */
+@kotlinx.serialization.Serializable
 @Entity(tableName = "workouts")
 data class WorkoutEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
