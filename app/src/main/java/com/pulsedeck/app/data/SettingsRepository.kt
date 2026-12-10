@@ -23,11 +23,21 @@ enum class WorkoutStyle {
     FLOOD,
 }
 
+/** How fast the voice cues talk. */
+enum class VoiceSpeed(val rate: Float) { SLOWER(0.85f), NORMAL(1.0f), FASTER(1.2f) }
+
+/** How high the voice cues sound. Shifting pitch makes one installed voice sound like a different one. */
+enum class VoicePitch(val pitch: Float) { LOWER(0.8f), NORMAL(1.0f), HIGHER(1.25f) }
+
 data class UserSettings(
     val unit: DistanceUnit = DistanceUnit.KILOMETERS,
     val sound: Boolean = true,
     val vibration: Boolean = true,
     val voice: Boolean = true,
+    /** Text-to-speech voice name; blank follows the phone's default voice. */
+    val voiceName: String = "",
+    val voiceSpeed: VoiceSpeed = VoiceSpeed.NORMAL,
+    val voicePitch: VoicePitch = VoicePitch.NORMAL,
     /** Lower other apps' music while a voice cue plays. Off by default. */
     val duckMusic: Boolean = false,
     val workoutStyle: WorkoutStyle = WorkoutStyle.RING,
@@ -53,6 +63,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val sound = booleanPreferencesKey("sound")
         val vibration = booleanPreferencesKey("vibration")
         val voice = booleanPreferencesKey("voice")
+        val voiceName = stringPreferencesKey("voice_name")
+        val voiceSpeed = stringPreferencesKey("voice_speed")
+        val voicePitch = stringPreferencesKey("voice_pitch")
         val duckMusic = booleanPreferencesKey("duck_music")
         val workoutStyle = stringPreferencesKey("workout_style")
         val weeklyGoal = intPreferencesKey("weekly_goal")
@@ -69,6 +82,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setSound(on: Boolean) = context.dataStore.edit { it[Keys.sound] = on }
     suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
     suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
+    suspend fun setVoiceName(name: String) = context.dataStore.edit { it[Keys.voiceName] = name }
+    suspend fun setVoiceSpeed(speed: VoiceSpeed) = context.dataStore.edit { it[Keys.voiceSpeed] = speed.name }
+    suspend fun setVoicePitch(pitch: VoicePitch) = context.dataStore.edit { it[Keys.voicePitch] = pitch.name }
     suspend fun setWorkoutStyle(style: WorkoutStyle) = context.dataStore.edit { it[Keys.workoutStyle] = style.name }
     suspend fun setDuckMusic(on: Boolean) = context.dataStore.edit { it[Keys.duckMusic] = on }
     suspend fun setHealthConnect(on: Boolean) = context.dataStore.edit { it[Keys.healthConnect] = on }
@@ -87,6 +103,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         sound = this[Keys.sound] ?: true,
         vibration = this[Keys.vibration] ?: true,
         voice = this[Keys.voice] ?: true,
+        voiceName = this[Keys.voiceName] ?: "",
+        voiceSpeed = this[Keys.voiceSpeed]?.let { runCatching { VoiceSpeed.valueOf(it) }.getOrNull() } ?: VoiceSpeed.NORMAL,
+        voicePitch = this[Keys.voicePitch]?.let { runCatching { VoicePitch.valueOf(it) }.getOrNull() } ?: VoicePitch.NORMAL,
         duckMusic = this[Keys.duckMusic] ?: false,
         workoutStyle = this[Keys.workoutStyle]?.let { runCatching { WorkoutStyle.valueOf(it) }.getOrNull() } ?: WorkoutStyle.RING,
         weeklyGoal = this[Keys.weeklyGoal] ?: 3,

@@ -1,6 +1,15 @@
 package com.pulsedeck.app.ui.settings
 
 import android.content.Context
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.LaunchedEffect
+import com.pulsedeck.app.data.VoicePitch
+import com.pulsedeck.app.data.VoiceSpeed
+import com.pulsedeck.app.session.CuePlayer
+import com.pulsedeck.app.session.VoiceOption
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -77,6 +86,7 @@ class SettingsViewModel @Inject constructor(
     val health: HealthSync,
     val strap: HeartRateMonitor,
     pro: ProManager,
+    private val cues: CuePlayer,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     val isPro: StateFlow<Boolean> = pro.isPro
@@ -141,6 +151,39 @@ class SettingsViewModel @Inject constructor(
     fun setVoice(on: Boolean) {
         viewModelScope.launch { repository.setVoice(on) }
     }
+
+    /** Installed voices for the phone's language; null while the speech engine starts. */
+    val voices = MutableStateFlow<List<VoiceOption>?>(null)
+
+    fun loadVoices() {
+        viewModelScope.launch { voices.value = cues.voices() }
+    }
+
+    fun setVoiceName(name: String) {
+        viewModelScope.launch {
+            repository.setVoiceName(name)
+            cues.preview(settings.value.copy(voiceName = name))
+        }
+    }
+    fun setVoiceSpeed(speed: VoiceSpeed) {
+        viewModelScope.launch {
+            repository.setVoiceSpeed(speed)
+            cues.preview(settings.value.copy(voiceSpeed = speed))
+        }
+    }
+    fun setVoicePitch(pitch: VoicePitch) {
+        viewModelScope.launch {
+            repository.setVoicePitch(pitch)
+            cues.preview(settings.value.copy(voicePitch = pitch))
+        }
+    }
+    fun previewVoice() {
+        viewModelScope.launch { cues.preview(settings.value) }
+    }
+
+    override fun onCleared() {
+        cues.releasePreview()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -194,6 +237,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
             ToggleRow("Beeps", "Countdown beeps and a tone at each phase change", settings.sound, viewModel::setSound)
             ToggleRow("Vibration", "Buzz at each phase change, handy with music on", settings.vibration, viewModel::setVibration)
             ToggleRow("Voice", "Says each phase out loud, like \"Work\", \"Rest\" or \"Run\"", settings.voice, viewModel::setVoice)
+            if (settings.voice) VoiceOptions(settings, viewModel)
             ToggleRow(
                 "Lower music for voice",
                 "Turns your music down while PulseDeck speaks, then back up",
@@ -322,6 +366,88 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 
     if (picking) StrapPicker(viewModel, hasStrap = settings.strapAddress.isNotBlank(), onDone = { picking = false })
+}
+
+/** Which voice speaks the cues, how fast and how high. Every change plays a short sample. */
+@Composable
+private fun VoiceOptions(settings: UserSettings, viewModel: SettingsViewModel) {
+    val voices by viewModel.voices.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { viewModel.loadVoices() }
+    val current = voices?.firstOrNull { it.name == settings.voiceName }
+
+    ListItem(
+        headlineContent = { Text("Voice") },
+        supportingContent = { Text(current?.label ?: "Phone default") },
+        trailingContent = {
+            IconButton(onClick = viewModel::previewVoice) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = "Play a sample")
+            }
+        },
+        modifier = Modifier.clickable(onClickLabel = "Choose a voice") { picking = true },
+    )
+    Text("Speed", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp))
+    ChoiceRow(
+        options = listOf(VoiceSpeed.SLOWER to "Slower", VoiceSpeed.NORMAL to "Normal", VoiceSpeed.FASTER to "Faster"),
+        selected = settings.voiceSpeed,
+        onSelect = viewModel::setVoiceSpeed,
+    )
+    Text("Pitch", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp))
+    ChoiceRow(
+        options = listOf(VoicePitch.LOWER to "Lower", VoicePitch.NORMAL to "Normal", VoicePitch.HIGHER to "Higher"),
+        selected = settings.voicePitch,
+        onSelect = viewModel::setVoicePitch,
+    )
+
+    if (picking) VoicePicker(voices, settings.voiceName, onPick = viewModel::setVoiceName, onDone = { picking = false })
+}
+
+@Composable
+private fun VoicePicker(voices: List<VoiceOption>?, selected: String, onPick: (String) -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Choose a voice") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                VoiceRow("Phone default", "Whatever your phone uses for speech", selected.isBlank()) { onPick("") }
+                when {
+                    voices == null -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("  Loading voices…")
+                    }
+                    voices.isEmpty() -> Text(
+                        "No other voices are installed for your language.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                    else -> voices.forEach { v -> VoiceRow(v.label, v.detail, v.name == selected) { onPick(v.name) } }
+                }
+                Text(
+                    "Tap a voice to hear it. More voices can be downloaded in your phone's text-to-speech settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text("Done") } },
+        dismissButton = {
+            TextButton(onClick = {
+                // Not every phone exposes this screen; fall back to nothing rather than crash.
+                runCatching { context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }) { Text("Get more voices") }
+        },
+    )
+}
+
+@Composable
+private fun VoiceRow(label: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(label) },
+        supportingContent = { Text(detail) },
+        leadingContent = { RadioButton(selected = selected, onClick = null) },
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    )
 }
 
 @Composable
