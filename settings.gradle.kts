@@ -23,3 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "PulseDeck"
 include(":app")
 include(":core:timer")
+include(":core:wire")
+include(":wear")

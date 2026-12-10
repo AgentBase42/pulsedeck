@@ -30,6 +30,11 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Optional Health Connect sync: workouts, distance and calories go to Google Fit, Samsung Health and others, and heart rate from your watch comes back into the log
 - Bluetooth heart rate straps (any strap using the standard Heart Rate Service): live BPM on the workout screen and average heart rate saved to the log
 
+**Wear OS watch app**
+
+- Run workouts on the wrist with haptic cues: Quick Tabata and a few built-ins work without the phone, and your saved workouts sync from the phone automatically
+- Workouts finished on the watch are added to the phone's log (and Health Connect, if on)
+
 **Share and back up**
 
 - Share a 4:5 summary image (sized for TikTok, Instagram and Pinterest) from the finish screen or any log entry, branded "PulseDeck by Wise Wallet Wares"
@@ -59,7 +64,9 @@ Kotlin, Jetpack Compose (Material 3), Navigation 3, Hilt, Room, DataStore, corou
 | Module | What it holds |
 | --- | --- |
 | `core:timer` | Pure Kotlin timer engine, plan builder and distance-goal planner. No Android code, fully unit tested. |
+| `core:wire` | The JSON the phone and watch send each other over the Wear OS Data Layer. |
 | `app` | Compose UI, the workout session and foreground service, persistence and settings. |
+| `wear` | Wear OS app (Compose for Wear OS) that runs the same timer engine on the watch. |
 
 ## Built with Android skills
 

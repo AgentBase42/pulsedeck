@@ -104,6 +104,16 @@
                 android:resource="@xml/widget_quick_start" />
         </receiver>
 
+        <!-- Workouts finished on the watch arrive here. -->
+        <service
+            android:name=".wear.PhoneWearListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:host="*" android:pathPrefix="/pulsedeck/log" android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <!-- Quick Settings tile that starts Quick Tabata. -->
         <service
             android:name=".widget.QuickTabataTileService"

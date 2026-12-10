@@ -21,10 +21,15 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew :core:timer:test :app:testDebugUnitTest --stacktrace
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: ./gradlew :core:timer:test :core:wire:test :app:testDebugUnitTest --stacktrace
+      - name: Build debug APKs (phone and watch)
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: pulsedeck-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulsedeck-wear-debug-apk
+          path: wear/build/outputs/apk/debug/*.apk

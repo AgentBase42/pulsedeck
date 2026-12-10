@@ -47,6 +47,9 @@ ksp {
 
 dependencies {
     implementation(project(":core:timer"))
+    implementation(project(":core:wire"))
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
