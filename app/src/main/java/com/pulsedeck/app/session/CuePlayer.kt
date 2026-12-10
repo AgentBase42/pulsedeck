@@ -2,12 +2,14 @@ package com.pulsedeck.app.session
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.pulsedeck.app.data.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
@@ -21,6 +23,16 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
     private var tones: ToneGenerator? = null
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    @Volatile private var duck = false
+
+    private val audioManager: AudioManager by lazy { context.getSystemService(AudioManager::class.java) }
+
+    // Transient "may duck" focus: other players lower their volume instead of pausing.
+    private val duckRequest: AudioFocusRequest by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(SPEECH_ATTRIBUTES)
+            .build()
+    }
 
     private val vibrator: Vibrator? by lazy {
         if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -32,6 +44,7 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
     }
 
     fun prepare(settings: UserSettings) {
+        duck = settings.duckMusic
         // STREAM_MUSIC so cues mix with the user's music instead of pausing it.
         if (settings.sound && tones == null) tones = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 90) }.getOrNull()
         if (settings.voice && tts == null) {
@@ -39,12 +52,14 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
                 ttsReady = status == TextToSpeech.SUCCESS
                 if (ttsReady) {
                     tts?.language = Locale.getDefault()
-                    tts?.setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build(),
-                    )
+                    tts?.setAudioAttributes(SPEECH_ATTRIBUTES)
+                    tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) = Unit
+                        override fun onDone(utteranceId: String?) = releaseDuck()
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) = releaseDuck()
+                        override fun onStop(utteranceId: String?, interrupted: Boolean) = releaseDuck()
+                    })
                 }
             }
         }
@@ -57,17 +72,20 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
     }
 
     fun phaseStart(settings: UserSettings, label: String) {
+        duck = settings.duckMusic
         if (settings.sound) tones?.startTone(ToneGenerator.TONE_PROP_BEEP2, 400)
         if (settings.vibration) vibrate(longArrayOf(0, 180, 90, 180))
         if (settings.voice) speak(label)
     }
 
     fun announce(settings: UserSettings, text: String) {
+        duck = settings.duckMusic
         if (settings.voice) speak(text)
         if (settings.vibration) vibrate(longArrayOf(0, 300, 120, 300, 120, 300))
     }
 
     fun release() {
+        releaseDuck()
         tones?.release()
         tones = null
         tts?.shutdown()
@@ -76,7 +94,20 @@ class CuePlayer @Inject constructor(@ApplicationContext private val context: Con
     }
 
     private fun speak(text: String) {
-        if (ttsReady) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+        if (!ttsReady) return
+        if (duck) audioManager.requestAudioFocus(duckRequest)
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, text)
+    }
+
+    private fun releaseDuck() {
+        audioManager.abandonAudioFocusRequest(duckRequest)
+    }
+
+    private companion object {
+        val SPEECH_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
     }
 
     private fun vibrate(ms: Long) {

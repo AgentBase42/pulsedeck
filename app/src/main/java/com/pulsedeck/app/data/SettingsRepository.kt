@@ -28,6 +28,8 @@ data class UserSettings(
     val sound: Boolean = true,
     val vibration: Boolean = true,
     val voice: Boolean = true,
+    /** Lower other apps' music while a voice cue plays. Off by default. */
+    val duckMusic: Boolean = false,
     val workoutStyle: WorkoutStyle = WorkoutStyle.RING,
     /** Workouts per week to aim for; 0 turns the goal and streak off. */
     val weeklyGoal: Int = 3,
@@ -46,6 +48,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val sound = booleanPreferencesKey("sound")
         val vibration = booleanPreferencesKey("vibration")
         val voice = booleanPreferencesKey("voice")
+        val duckMusic = booleanPreferencesKey("duck_music")
         val workoutStyle = stringPreferencesKey("workout_style")
         val weeklyGoal = intPreferencesKey("weekly_goal")
         val runSpeed = doublePreferencesKey("last_run_speed_kmh")
@@ -59,6 +62,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
     suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
     suspend fun setWorkoutStyle(style: WorkoutStyle) = context.dataStore.edit { it[Keys.workoutStyle] = style.name }
+    suspend fun setDuckMusic(on: Boolean) = context.dataStore.edit { it[Keys.duckMusic] = on }
     suspend fun setWeeklyGoal(goal: Int) = context.dataStore.edit { it[Keys.weeklyGoal] = goal.coerceIn(0, 14) }
     suspend fun setTreadmillSpeeds(runKmh: Double, walkKmh: Double) = context.dataStore.edit {
         it[Keys.runSpeed] = runKmh
@@ -70,6 +74,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         sound = this[Keys.sound] ?: true,
         vibration = this[Keys.vibration] ?: true,
         voice = this[Keys.voice] ?: true,
+        duckMusic = this[Keys.duckMusic] ?: false,
         workoutStyle = this[Keys.workoutStyle]?.let { runCatching { WorkoutStyle.valueOf(it) }.getOrNull() } ?: WorkoutStyle.RING,
         weeklyGoal = this[Keys.weeklyGoal] ?: 3,
         lastRunSpeedKmh = this[Keys.runSpeed] ?: 9.5,

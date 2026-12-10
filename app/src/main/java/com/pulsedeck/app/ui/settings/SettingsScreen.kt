@@ -55,6 +55,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     fun setVibration(on: Boolean) {
         viewModelScope.launch { repository.setVibration(on) }
     }
+    fun setDuckMusic(on: Boolean) {
+        viewModelScope.launch { repository.setDuckMusic(on) }
+    }
     fun setWeeklyGoal(goal: Int) {
         viewModelScope.launch { repository.setWeeklyGoal(goal) }
     }
@@ -116,6 +119,12 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             ToggleRow("Beeps", "Countdown beeps and a tone at each phase change", settings.sound, viewModel::setSound)
             ToggleRow("Vibration", "Buzz at each phase change, handy with music on", settings.vibration, viewModel::setVibration)
             ToggleRow("Voice", "Says each phase out loud, like \"Work\", \"Rest\" or \"Run\"", settings.voice, viewModel::setVoice)
+            ToggleRow(
+                "Lower music for voice",
+                "Turns your music down while PulseDeck speaks, then back up",
+                settings.duckMusic,
+                viewModel::setDuckMusic,
+            )
 
             Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ListItem(

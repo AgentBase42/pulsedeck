@@ -15,7 +15,8 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Custom workouts (the default "Workout" type, picked ahead of Outdoor GPS and Treadmill) with a start phase (get ready and warm-up), work and rest intervals, rounds, sets with rest between sets, and a finish phase (cool-down)
 - Saved workouts, each drawn as a strip of work and rest blocks so you see the whole session at a glance
 - Runs with the screen off as a foreground service, with pause, skip and stop on the lock screen
-- Beeps, vibration and spoken cues, each switchable
+- Beeps, vibration and spoken cues, each switchable. Optionally lowers your music while a voice cue plays
+- Home screen widget (Quick Tabata or your latest workout) and a Quick Settings tile that starts Quick Tabata
 - Edge-to-edge, with two-pane layouts on tablets and foldables
 
 **Finish screen and workout log**

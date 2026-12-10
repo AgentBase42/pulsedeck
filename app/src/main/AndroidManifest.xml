@@ -41,5 +41,33 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-started interval workout timer that must keep counting and cueing while the screen is off." />
         </service>
+
+        <!-- Home screen widget: one-tap Quick Tabata or the latest saved workout. -->
+        <receiver
+            android:name=".widget.QuickStartWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_start" />
+        </receiver>
+
+        <!-- Quick Settings tile that starts Quick Tabata. -->
+        <service
+            android:name=".widget.QuickTabataTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_timer"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="false" />
+        </service>
     </application>
 </manifest>
