@@ -36,7 +36,14 @@ import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CircularProgressIndicator
 import androidx.wear.compose.material.CompactButton
 import androidx.wear.compose.material.ButtonDefaults
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.ListHeader
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Stop
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
@@ -154,15 +161,23 @@ private fun Running(session: WatchSession, timer: WatchTimer) {
             strokeWidth = 8.dp,
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label(segment, session.config).uppercase() + if (paused) " ·  II" else "", color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(label(segment, session.config).uppercase() + if (paused) " · PAUSED" else "", color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(Format.countdown(s.segmentRemainingMs), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = if (paused) GREY else Color.White)
             if (segment.round > 0) Text("Round ${segment.round}/${s.projectedRounds}", fontSize = 12.sp, color = GREY)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CompactButton(onClick = timer::stop, colors = ButtonDefaults.secondaryButtonColors()) { Text("■") }
-                CompactButton(onClick = timer::togglePause, colors = ButtonDefaults.primaryButtonColors(backgroundColor = LIME)) {
-                    Text(if (paused) "▶" else "II", color = Color.Black, fontWeight = FontWeight.Bold)
+                CompactButton(onClick = timer::stop, colors = ButtonDefaults.secondaryButtonColors()) {
+                    Icon(Icons.Filled.Stop, contentDescription = "End workout")
                 }
-                CompactButton(onClick = timer::skip, colors = ButtonDefaults.secondaryButtonColors()) { Text("»") }
+                CompactButton(onClick = timer::togglePause, colors = ButtonDefaults.primaryButtonColors(backgroundColor = LIME)) {
+                    Icon(
+                        if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                        contentDescription = if (paused) "Resume" else "Pause",
+                        tint = Color.Black,
+                    )
+                }
+                CompactButton(onClick = timer::skip, colors = ButtonDefaults.secondaryButtonColors()) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = "Skip to next phase")
+                }
             }
         }
     }
@@ -199,7 +214,7 @@ private fun Finished(session: WatchSession, data: WatchData, onDone: () -> Unit)
             color = GREY,
         )
         CompactButton(onClick = { scope.launch { onDone() } }, modifier = Modifier.padding(top = 6.dp).size(48.dp), colors = ButtonDefaults.primaryButtonColors(backgroundColor = LIME)) {
-            Text("✓", color = Color.Black, fontWeight = FontWeight.Bold)
+            Icon(Icons.Filled.Check, contentDescription = "Done", tint = Color.Black)
         }
     }
 }

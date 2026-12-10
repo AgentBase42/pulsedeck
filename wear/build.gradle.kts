@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.wear.compose.material)
     implementation(libs.wear.compose.foundation)
+    implementation(libs.androidx.compose.material.icons)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.play.services)
 }
