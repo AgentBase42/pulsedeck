@@ -134,7 +134,7 @@ class ProManager @Inject constructor(
         connect()
         scope.launch {
             kotlinx.coroutines.delay(2_000)
-            _message.value = if (owned.value) "Pro restored. Thanks for your support!" else "No Pro purchase found on this Google account."
+            _message.value = if (owned.value) "Pro restored. Thanks for your support." else "No Pro purchase found on this Google account."
         }
     }
 
@@ -150,7 +150,7 @@ class ProManager @Inject constructor(
                     Purchase.PurchaseState.PURCHASED -> if (PRODUCT_ID in p.products) {
                         setOwned(true)
                         acknowledgeIfNeeded(p)
-                        _message.value = "Pro unlocked. Thanks for supporting PulseDeck!"
+                        _message.value = "Pro unlocked. Thanks for supporting PulseDeck."
                     }
                     Purchase.PurchaseState.PENDING -> _message.value = "Payment pending. Pro unlocks as soon as it goes through."
                     else -> Unit
