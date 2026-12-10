@@ -23,6 +23,9 @@ import androidx.core.content.ContextCompat
  * why, so the request never arrives cold. The workout starts whatever the answer is; a GPS goal without
  * location just shows that it is waiting for GPS.
  */
+/** The primer shows once per app run; after that a denied permission doesn't nag before every workout. */
+private var primedThisRun = false
+
 @Composable
 fun rememberStartGate(onReady: () -> Unit): (needsLocation: Boolean) -> Unit {
     val context = LocalContext.current
@@ -72,7 +75,14 @@ fun rememberStartGate(onReady: () -> Unit): (needsLocation: Boolean) -> Unit {
                     add(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }
             }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-            if (missing.isEmpty()) latestOnReady.value() else primer = missing
+            when {
+                missing.isEmpty() -> latestOnReady.value()
+                primedThisRun -> launcher.launch(missing.toTypedArray())
+                else -> {
+                    primedThisRun = true
+                    primer = missing
+                }
+            }
         }
     }
 }
