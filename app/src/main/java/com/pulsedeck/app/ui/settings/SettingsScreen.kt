@@ -91,8 +91,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
 
             Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ListItem(
-                headlineContent = { Text("PulseDeck ${BuildConfig.VERSION_NAME}") },
-                supportingContent = { Text("A Wise Wallet Wares product. Smart picks and sharp tools.") },
+                headlineContent = { Text("PulseDeck by Wise Wallet Wares") },
+                supportingContent = { Text("Workout timer · version ${BuildConfig.VERSION_NAME}") },
             )
         }
     }

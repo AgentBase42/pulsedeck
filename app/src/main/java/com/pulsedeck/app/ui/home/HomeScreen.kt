@@ -89,7 +89,7 @@ fun HomeScreen(
                     Column {
                         Text("PulseDeck")
                         Text(
-                            "Workout timer by Wise Wallet Wares",
+                            "by Wise Wallet Wares",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

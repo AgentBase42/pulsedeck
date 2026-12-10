@@ -1,6 +1,6 @@
-# PulseDeck
+# PulseDeck by Wise Wallet Wares
 
-**A workout timer by Wise Wallet Wares.** Tabata, HIIT, circuits, EMOM: set your work, rest, rounds and sets, hit start, and PulseDeck counts you through it with beeps, vibration and voice cues.
+**PulseDeck is a workout timer first.** Tabata, HIIT, circuits, EMOM: set your work, rest, rounds and sets, hit start, and PulseDeck counts you through it with beeps, vibration and voice cues.
 
 It also works for running. Give a run/walk workout a distance goal and PulseDeck works out how many intervals you need to hit it.
 
@@ -53,4 +53,4 @@ Requires JDK 17+ and the Android SDK (compileSdk 37).
 
 ---
 
-PulseDeck is a Wise Wallet Wares product.
+PulseDeck by Wise Wallet Wares.
