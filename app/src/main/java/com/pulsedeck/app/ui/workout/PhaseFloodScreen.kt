@@ -1,6 +1,8 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.animateColorAsState
+import com.pulsedeck.app.ui.theme.PhaseLabelStyle
+import com.pulsedeck.app.ui.theme.ButtonLabelStyle
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,8 +88,7 @@ internal fun PhaseFloodWorkout(
             Text(
                 if (round > 0) "Round $round / ${s.projectedRounds}" else state.config.name,
                 color = ink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -96,8 +98,7 @@ internal fun PhaseFloodWorkout(
                 if (distance != null && goal != null) "${"%.2f".format(distance / unit.meters)} / ${Format.distance(goal, unit)}"
                 else "${Format.duration(s.elapsedMs)} / ${Format.duration(s.plannedTotalMs)}",
                 color = ink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
             )
             IconButton(onClick = onSwitchStyle) {
@@ -109,7 +110,7 @@ internal fun PhaseFloodWorkout(
             Text(
                 "Waiting for GPS. Time still counts.",
                 color = ink,
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 10.dp),
             )
         }
@@ -136,8 +137,7 @@ internal fun PhaseFloodWorkout(
         Text(
             if (paused) "Paused" else phaseSubline(state, unit),
             color = ink,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = PhaseLabelStyle.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(top = 4.dp),
         )
         Spacer(Modifier.weight(1.4f))
@@ -149,13 +149,13 @@ internal fun PhaseFloodWorkout(
                 shape = PulseShapes.Pill,
                 border = BorderStroke(2.dp, ink),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
-            ) { Text("Skip", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text("Skip", style = ButtonLabelStyle) }
             Button(
                 onClick = onTogglePause,
                 modifier = Modifier.weight(1.4f).height(60.dp),
                 shape = PulseShapes.Pill,
                 colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = background),
-            ) { Text(if (paused) "Resume" else "Pause", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text(if (paused) "Resume" else "Pause", style = ButtonLabelStyle) }
         }
     }
 }

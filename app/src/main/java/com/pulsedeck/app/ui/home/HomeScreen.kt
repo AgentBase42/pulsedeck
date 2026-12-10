@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.home
 
 import androidx.compose.foundation.background
+import com.pulsedeck.app.ui.theme.ButtonLabelStyle
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -187,7 +188,7 @@ private fun QuickTabataCard(onStart: () -> Unit) {
             onClick = onStart,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp),
             shape = PulseShapes.Pill,
-        ) { Text("Start", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        ) { Text("Start", style = ButtonLabelStyle) }
     }
 }
 

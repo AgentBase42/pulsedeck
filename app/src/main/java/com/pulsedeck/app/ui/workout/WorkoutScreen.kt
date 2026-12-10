@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.animateColorAsState
+import com.pulsedeck.app.ui.theme.PhaseLabelStyle
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -186,8 +187,7 @@ private fun PulseRing(state: SessionState, unit: DistanceUnit, modifier: Modifie
             Text(
                 phaseLabel(segment, state.config).uppercase() + if (paused) " · PAUSED" else "",
                 color = color,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                style = PhaseLabelStyle,
                 // TalkBack announces each new phase; the countdown itself is not a live region, or it would talk every second.
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )

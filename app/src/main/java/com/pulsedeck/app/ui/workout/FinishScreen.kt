@@ -1,6 +1,9 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.core.Animatable
+import com.pulsedeck.app.ui.theme.FigureSize
+import com.pulsedeck.app.ui.theme.PhaseLabelStyle
+import com.pulsedeck.app.ui.theme.ButtonLabelStyle
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -118,7 +121,7 @@ internal fun FinishScreen(
                 color = PulseColors.Ink,
                 modifier = Modifier.semantics { heading() },
             )
-            Text("${state.config.name} complete", color = PulseColors.Lime, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("${state.config.name} complete", color = PulseColors.Lime, style = PhaseLabelStyle)
             Text(cheer, color = PulseColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
 
             Spacer(Modifier.height(24.dp))
@@ -177,7 +180,7 @@ internal fun FinishScreen(
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(60.dp),
                 shape = PulseShapes.Pill,
                 colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
-            ) { Text(if (stats.isEmpty) "Done" else "Save and finish", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+            ) { Text(if (stats.isEmpty) "Done" else "Save and finish", style = ButtonLabelStyle) }
         }
         // Drawn last so it falls over the content; it takes no touches.
         ConfettiBurst(Modifier.fillMaxSize())
@@ -188,6 +191,6 @@ internal fun FinishScreen(
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.background(PulseColors.Surface, PulseShapes.Tile).padding(14.dp)) {
         Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
-        Text(value, color = PulseColors.Ink, style = FigureStyle.copy(fontSize = 28.sp), maxLines = 1)
+        Text(value, color = PulseColors.Ink, style = FigureStyle.copy(fontSize = FigureSize.Tile), maxLines = 1)
     }
 }

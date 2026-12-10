@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.log
 
 import androidx.compose.foundation.Canvas
+import com.pulsedeck.app.ui.theme.FigureSize
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -207,7 +208,7 @@ private fun SummaryGrid(summary: LogSummary, unit: DistanceUnit, modifier: Modif
 private fun Tile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
     Column(modifier.background(PulseColors.Surface, PulseShapes.Tile).padding(14.dp)) {
         Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
-        Text(value, color = if (highlight) PulseColors.Lime else PulseColors.Ink, style = FigureStyle.copy(fontSize = 30.sp), maxLines = 1)
+        Text(value, color = if (highlight) PulseColors.Lime else PulseColors.Ink, style = FigureStyle.copy(fontSize = FigureSize.Tile), maxLines = 1)
     }
 }
 
@@ -254,7 +255,7 @@ private fun MinutesChart(summary: LogSummary, modifier: Modifier = Modifier) {
                 Text(
                     b.label,
                     color = PulseColors.InkSoft,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
@@ -295,8 +296,8 @@ private fun EntryRow(entry: WorkoutLogEntity, unit: DistanceUnit, zone: ZoneId, 
         }
         entry.effort?.let {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 12.dp)) {
-                Text("$it", color = PulseColors.Lime, style = FigureStyle.copy(fontSize = 26.sp))
-                Text("effort", color = PulseColors.InkSoft, fontSize = 11.sp)
+                Text("$it", color = PulseColors.Lime, style = FigureStyle.copy(fontSize = FigureSize.Tile))
+                Text("effort", color = PulseColors.InkSoft, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.pulsedeck.app.pro
 
 import androidx.activity.compose.LocalActivity
+import com.pulsedeck.app.ui.theme.ButtonLabelStyle
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -110,7 +111,7 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
                         modifier = Modifier.fillMaxWidth().height(58.dp),
                         shape = PulseShapes.Pill,
                         colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
-                    ) { Text(price?.let { "Unlock Pro · $it" } ?: "Unlock Pro", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+                    ) { Text(price?.let { "Unlock Pro · $it" } ?: "Unlock Pro", style = ButtonLabelStyle) }
                     TextButton(onClick = viewModel.pro::restore, modifier = Modifier.fillMaxWidth()) { Text("Restore purchase") }
                 }
                 message?.let { Text(it, color = PulseColors.InkSoft) }
