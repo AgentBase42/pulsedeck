@@ -31,6 +31,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -201,8 +202,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
             )
 
             ListItem(
-                headlineContent = { Text(if (isPro) "PulseDeck Pro ✓" else "PulseDeck Pro") },
-                supportingContent = { Text(if (isPro) "Unlocked. Thank you!" else "Health Connect, heart rate straps, circuits, full log history, backup") },
+                headlineContent = { Text("PulseDeck Pro") },
+                trailingContent = { if (isPro) Icon(Icons.Filled.CheckCircle, contentDescription = "Unlocked", tint = MaterialTheme.colorScheme.primary) },
+                supportingContent = { Text(if (isPro) "Unlocked. Thanks for your support." else "Health Connect, heart rate straps, circuits, full log history, backup") },
                 modifier = Modifier.padding(top = 16.dp).clickable(onClick = onOpenPro),
             )
             ConnectionsSection(settings, viewModel, isPro, onOpenPro)

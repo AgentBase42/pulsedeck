@@ -35,7 +35,7 @@ class QuickStartWidget : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.widget_quick_start).apply {
                     setOnClickPendingIntent(R.id.widget_tabata, startIntent(context, MainActivity.QUICK_START_TABATA))
                     if (latest != null) {
-                        setTextViewText(R.id.widget_latest, "▶  ${latest.config.name}")
+                        setTextViewText(R.id.widget_latest, "Start ${latest.config.name}")
                         setOnClickPendingIntent(R.id.widget_latest, startIntent(context, MainActivity.QUICK_START_LATEST))
                     } else {
                         setTextViewText(R.id.widget_latest, "Open PulseDeck")

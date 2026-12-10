@@ -23,7 +23,7 @@
         android:layout_weight="1"
         android:background="@drawable/widget_button_lime"
         android:gravity="center"
-        android:text="▶  Quick Tabata · 4:00"
+        android:text="Quick Tabata · 4:00"
         android:textColor="#FF07080A"
         android:textSize="15sp"
         android:textStyle="bold" />
