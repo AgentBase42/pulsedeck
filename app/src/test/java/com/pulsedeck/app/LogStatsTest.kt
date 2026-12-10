@@ -73,7 +73,7 @@ class LogStatsTest {
         val today = LocalDate.of(2026, 12, 10)
         assertEquals("This week", LogWindow.of(LogPeriod.WEEK, today).title(today, Locale.US))
         assertEquals("Last week", LogWindow.of(LogPeriod.WEEK, today).shift(-1).title(today, Locale.US))
-        assertEquals("Nov 23 – 29", LogWindow.of(LogPeriod.WEEK, today).shift(-2).title(today, Locale.US))
+        assertEquals("Nov 23-29", LogWindow.of(LogPeriod.WEEK, today).shift(-2).title(today, Locale.US))
         assertEquals("December", LogWindow.of(LogPeriod.MONTH, today).title(today, Locale.US))
         assertEquals("December 2025", LogWindow.of(LogPeriod.MONTH, today).shift(-12).title(today, Locale.US))
     }

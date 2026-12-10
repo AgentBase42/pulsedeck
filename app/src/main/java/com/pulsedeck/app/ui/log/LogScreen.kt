@@ -196,7 +196,7 @@ private fun SummaryGrid(summary: LogSummary, unit: DistanceUnit, modifier: Modif
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile("Distance", Format.distance(summary.distanceMeters, unit), Modifier.weight(1f))
-            Tile("Calories", if (summary.calories > 0) "${summary.calories}" else "–", Modifier.weight(1f))
+            Tile("Calories", if (summary.calories > 0) "${summary.calories}" else "0", Modifier.weight(1f))
         }
         summary.avgEffort?.let {
             Text("Average effort %.1f / 10".format(it), color = PulseColors.InkSoft, style = MaterialTheme.typography.bodyMedium)

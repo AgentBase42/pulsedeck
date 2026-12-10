@@ -35,7 +35,7 @@ data class LogWindow(val period: LogPeriod, val start: LocalDate, val endExclusi
                 val last = endExclusive.minusDays(1)
                 val from = "${start.month.getDisplayName(TextStyle.SHORT, locale)} ${start.dayOfMonth}"
                 val to = if (last.month == start.month) "${last.dayOfMonth}" else "${last.month.getDisplayName(TextStyle.SHORT, locale)} ${last.dayOfMonth}"
-                "$from – $to" + if (start.year != today.year) ", ${start.year}" else ""
+                "$from-$to" + if (start.year != today.year) ", ${start.year}" else ""
             }
         }
         LogPeriod.MONTH -> start.month.getDisplayName(TextStyle.FULL, locale) + if (start.year != today.year) " ${start.year}" else ""
