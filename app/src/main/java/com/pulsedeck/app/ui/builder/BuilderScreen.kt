@@ -67,7 +67,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStarted: () -> Unit) {
+fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStarted: () -> Unit, onOpenPro: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val draft = state.draft
     val unit = state.settings.unit
@@ -158,7 +158,7 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
                 state.preview?.let { PlanCard(it, isDistance = draft.goalKind == GoalKind.DISTANCE) }
 
                 if (draft.goalKind == GoalKind.DISTANCE) DistanceSection(draft, unit, viewModel::edit)
-                TimingSection(draft, unit, viewModel::edit)
+                TimingSection(draft, unit, viewModel::edit, canAddMoves = state.isPro, onOpenPro = onOpenPro)
             }
         }
     }
@@ -262,7 +262,13 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
 }
 
 @Composable
-private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit) {
+private fun TimingSection(
+    draft: Draft,
+    unit: DistanceUnit,
+    edit: ((Draft) -> Draft) -> Unit,
+    canAddMoves: Boolean = true,
+    onOpenPro: () -> Unit = {},
+) {
     val distance = draft.goalKind == GoalKind.DISTANCE
     val treadmill = distance && draft.source == SourceKind.TREADMILL
     val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
@@ -316,7 +322,7 @@ private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Dr
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             )
-            MovesSection(draft, edit)
+            MovesSection(draft, edit, canAddMoves, onOpenPro)
             StepperRow(
                 if (draft.moves.isEmpty()) "Rounds" else "Laps of all moves", draft.rounds.toString(),
                 onMinus = { edit { it.copy(rounds = (it.rounds - 1).coerceAtLeast(1)) } },
@@ -395,7 +401,7 @@ private enum class WorkoutMode { WORKOUT, GPS, TREADMILL }
  * optional time of its own.
  */
 @Composable
-private fun MovesSection(draft: Draft, edit: ((Draft) -> Draft) -> Unit) {
+private fun MovesSection(draft: Draft, edit: ((Draft) -> Draft) -> Unit, isPro: Boolean, onOpenPro: () -> Unit) {
     fun update(index: Int, change: (Exercise) -> Exercise) =
         edit { d -> d.copy(moves = d.moves.mapIndexed { i, m -> if (i == index) change(m) else m }) }
 
@@ -449,12 +455,14 @@ private fun MovesSection(draft: Draft, edit: ((Draft) -> Draft) -> Unit) {
                 )
             }
         }
+        // Naming one move is free; building circuits of two or more moves is a Pro feature.
+        val locked = !isPro && draft.moves.isNotEmpty()
         TextButton(
-            onClick = { edit { d -> d.copy(moves = d.moves + Exercise("")) } },
+            onClick = { if (locked) onOpenPro() else edit { d -> d.copy(moves = d.moves + Exercise("")) } },
             enabled = draft.moves.size < 30,
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
-            Text("  Add move", color = PulseColors.Lime)
+            Text(if (locked) "  Add move (Pro)" else "  Add move", color = PulseColors.Lime)
         }
     }
 }

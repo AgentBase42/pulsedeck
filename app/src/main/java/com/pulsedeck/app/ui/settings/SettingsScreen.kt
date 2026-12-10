@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.health.connect.client.PermissionController
 import com.pulsedeck.app.health.HealthSync
+import com.pulsedeck.app.pro.ProManager
 import com.pulsedeck.app.health.HeartRateMonitor
 import com.pulsedeck.app.health.StrapDevice
 import androidx.compose.foundation.layout.Column
@@ -74,8 +75,11 @@ class SettingsViewModel @Inject constructor(
     private val backup: BackupManager,
     val health: HealthSync,
     val strap: HeartRateMonitor,
+    pro: ProManager,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+    val isPro: StateFlow<Boolean> = pro.isPro
+
     /** Result of the last backup action, shown under the buttons. */
     val dataMessage = MutableStateFlow<String?>(null)
 
@@ -140,8 +144,9 @@ class SettingsViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val isPro by viewModel.isPro.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -195,8 +200,13 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 viewModel::setDuckMusic,
             )
 
-            ConnectionsSection(settings, viewModel)
-            DataSection(viewModel)
+            ListItem(
+                headlineContent = { Text(if (isPro) "PulseDeck Pro ✓" else "PulseDeck Pro") },
+                supportingContent = { Text(if (isPro) "Unlocked. Thank you!" else "Health Connect, heart rate straps, circuits, full log history, backup") },
+                modifier = Modifier.padding(top = 16.dp).clickable(onClick = onOpenPro),
+            )
+            ConnectionsSection(settings, viewModel, isPro, onOpenPro)
+            DataSection(viewModel, isPro, onOpenPro)
 
             Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ListItem(
@@ -223,7 +233,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChang
 }
 
 @Composable
-private fun DataSection(viewModel: SettingsViewModel) {
+private fun DataSection(viewModel: SettingsViewModel, isPro: Boolean, onOpenPro: () -> Unit) {
     val message by viewModel.dataMessage.collectAsStateWithLifecycle()
     val today = java.time.LocalDate.now().toString()
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -244,23 +254,23 @@ private fun DataSection(viewModel: SettingsViewModel) {
     ListItem(
         headlineContent = { Text("Save a backup file") },
         supportingContent = { Text("Workouts and log, to Drive, Downloads or anywhere you like") },
-        modifier = Modifier.clickable { exportBackup.launch("pulsedeck-backup-$today.json") },
+        modifier = Modifier.clickable { if (!isPro) onOpenPro() else exportBackup.launch("pulsedeck-backup-$today.json") },
     )
     ListItem(
         headlineContent = { Text("Restore from a backup file") },
         supportingContent = { Text("Adds what's in the file; nothing here is deleted") },
-        modifier = Modifier.clickable { restore.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
+        modifier = Modifier.clickable { if (!isPro) onOpenPro() else restore.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
     )
     ListItem(
         headlineContent = { Text("Export log as CSV") },
         supportingContent = { Text("Open it in Sheets or Excel") },
-        modifier = Modifier.clickable { exportCsv.launch("pulsedeck-log-$today.csv") },
+        modifier = Modifier.clickable { if (!isPro) onOpenPro() else exportCsv.launch("pulsedeck-log-$today.csv") },
     )
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 }
 
 @Composable
-private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewModel) {
+private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewModel, isPro: Boolean, onOpenPro: () -> Unit) {
     val context = LocalContext.current
     var note by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -282,6 +292,7 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
         modifier = Modifier.toggleable(value = settings.healthConnect, role = Role.Switch) { on ->
             when {
                 !on -> viewModel.setHealthConnect(false)
+                !isPro -> onOpenPro()
                 !viewModel.health.isAvailable -> {
                     note = "Health Connect isn't on this phone yet. Install it from the Play Store, then try again."
                     runCatching {
@@ -301,7 +312,8 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
             Text(if (settings.strapName.isBlank()) "Not set up. Works with Polar, Garmin, Wahoo and other Bluetooth straps" else "${settings.strapName} · connects when a workout starts")
         },
         modifier = Modifier.clickable {
-            if (viewModel.strap.hasPermission) picking = true
+            if (!isPro) onOpenPro()
+            else if (viewModel.strap.hasPermission) picking = true
             else bluetoothPermissions.launch(HeartRateMonitor.requiredPermissions)
         },
     )

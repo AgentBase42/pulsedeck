@@ -18,3 +18,6 @@ data object Settings : NavKey
 
 @Serializable
 data object Log : NavKey
+
+@Serializable
+data object Pro : NavKey

@@ -18,6 +18,7 @@ import com.pulsedeck.app.data.LogKind
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.WorkoutLogEntity
 import com.pulsedeck.app.data.logKind
+import com.pulsedeck.app.pro.ProManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.ZoneId
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 class HealthSync @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
+    private val pro: ProManager,
 ) {
     val permissions: Set<String> = setOf(
         HealthPermission.getWritePermission(ExerciseSessionRecord::class),
@@ -51,7 +53,7 @@ class HealthSync @Inject constructor(
     suspend fun hasPermissions(): Boolean =
         client?.permissionController?.getGrantedPermissions()?.containsAll(permissions) == true
 
-    private suspend fun enabled(): Boolean = settings.settings.first().healthConnect && hasPermissions()
+    private suspend fun enabled(): Boolean = pro.isPro.value && settings.settings.first().healthConnect && hasPermissions()
 
     /** Writes or replaces this entry's records. Returns the average heart rate Health Connect has for the session, if any. */
     suspend fun sync(entry: WorkoutLogEntity): Int? {

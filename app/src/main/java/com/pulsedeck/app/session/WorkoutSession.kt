@@ -12,6 +12,7 @@ import com.pulsedeck.app.data.WorkoutLogEntity
 import com.pulsedeck.app.data.WorkoutLogRepository
 import com.pulsedeck.app.health.HealthSync
 import com.pulsedeck.app.health.HeartRateMonitor
+import com.pulsedeck.app.pro.ProManager
 import com.pulsedeck.app.di.ApplicationScope
 import com.pulsedeck.core.timer.DistanceSource
 import com.pulsedeck.core.timer.Goal
@@ -62,6 +63,7 @@ class WorkoutSession @Inject constructor(
     private val log: WorkoutLogRepository,
     private val heartRate: HeartRateMonitor,
     private val health: HealthSync,
+    private val pro: ProManager,
     settingsRepository: SettingsRepository,
 ) {
     // Every engine call runs on this single lane, so the engine needs no locking.
@@ -104,7 +106,7 @@ class WorkoutSession @Inject constructor(
 
             hrSum = 0
             hrCount = 0
-            settings.value.strapAddress.takeIf { it.isNotBlank() }?.let { address ->
+            settings.value.strapAddress.takeIf { it.isNotBlank() && pro.isPro.value }?.let { address ->
                 heartRate.connect(address)
                 hrJob = scope.launch(lane) {
                     heartRate.bpm.collect { bpm ->

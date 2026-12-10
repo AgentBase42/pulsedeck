@@ -11,6 +11,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.pulsedeck.app.ui.builder.BuilderScreen
 import com.pulsedeck.app.ui.builder.BuilderViewModel
 import com.pulsedeck.app.ui.home.HomeScreen
+import com.pulsedeck.app.pro.ProScreen
 import com.pulsedeck.app.ui.log.LogScreen
 import com.pulsedeck.app.ui.settings.SettingsScreen
 import com.pulsedeck.app.ui.workout.WorkoutScreen
@@ -63,16 +64,20 @@ fun PulseDeckNavigation(openWorkoutRequest: Int, hasActiveWorkout: () -> Boolean
                     viewModel = viewModel,
                     onBack = { backStack.removeLastOrNull() },
                     onWorkoutStarted = ::showWorkout,
+                    onOpenPro = { backStack.add(Pro) },
                 )
             }
             entry<Workout> {
                 WorkoutScreen(onExit = { backStack.removeAll { it == Workout } })
             }
             entry<Log> {
-                LogScreen(onBack = { backStack.removeLastOrNull() })
+                LogScreen(onBack = { backStack.removeLastOrNull() }, onOpenPro = { backStack.add(Pro) })
             }
             entry<Settings> {
-                SettingsScreen(onBack = { backStack.removeLastOrNull() })
+                SettingsScreen(onBack = { backStack.removeLastOrNull() }, onOpenPro = { backStack.add(Pro) })
+            }
+            entry<Pro> {
+                ProScreen(onBack = { backStack.removeLastOrNull() })
             }
         },
     )

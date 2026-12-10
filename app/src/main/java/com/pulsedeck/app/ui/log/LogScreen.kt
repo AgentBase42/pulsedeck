@@ -67,7 +67,7 @@ private const val NEW_ENTRY = 0L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LogScreen(onBack: () -> Unit, viewModel: LogViewModel = hiltViewModel()) {
+fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -122,6 +122,27 @@ fun LogScreen(onBack: () -> Unit, viewModel: LogViewModel = hiltViewModel()) {
                             contentDescription = "Later",
                             tint = if (s.canGoForward) PulseColors.Ink else PulseColors.Border,
                         )
+                    }
+                }
+            }
+            if (s.historyLocked) {
+                item {
+                    Row(
+                        Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth()
+                            .background(PulseColors.LimeWash, RoundedCornerShape(16.dp))
+                            .clickable(onClickLabel = "See PulseDeck Pro", onClick = onOpenPro)
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "The free log shows your last 30 days. Unlock Pro to see everything you've logged.",
+                            color = PulseColors.Ink,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text("Pro", color = PulseColors.Lime, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                     }
                 }
             }

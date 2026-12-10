@@ -35,6 +35,10 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Share a 4:5 summary image (sized for TikTok, Instagram and Pinterest) from the finish screen or any log entry, branded "PulseDeck by Wise Wallet Wares"
 - Android Auto Backup to the user's Google account, plus a backup file you can save anywhere and restore from, and a CSV export of the log
 
+**PulseDeck Pro (one-time purchase)**
+
+The free app is a complete workout timer: every timer feature, ready-made workouts, the widget, sharing, the weekly goal and the last 30 days of your log. A one-time Pro unlock through Google Play adds Health Connect sync, heart rate straps, your own circuits (two or more moves), full log history, and backup and CSV export. Create an in-app product with the id `pulsedeck_pro` in Play Console. Debug builds have a switch on the Pro screen to unlock Pro for testing.
+
 **Two workout screens**
 
 - **Pulse Ring** (default): a dark, low-glare screen with a glowing countdown ring. Lime means work, blue means rest.

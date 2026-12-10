@@ -7,6 +7,7 @@ import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutRepository
 import com.pulsedeck.app.navigation.Builder
+import com.pulsedeck.app.pro.ProManager
 import com.pulsedeck.app.session.WorkoutSession
 import com.pulsedeck.app.ui.WorkoutPreview
 import com.pulsedeck.app.ui.preview
@@ -124,6 +125,7 @@ data class BuilderUiState(
     val preview: WorkoutPreview? = null,
     val isNew: Boolean = true,
     val loaded: Boolean = false,
+    val isPro: Boolean = false,
 )
 
 @HiltViewModel(assistedFactory = BuilderViewModel.Factory::class)
@@ -132,6 +134,7 @@ class BuilderViewModel @AssistedInject constructor(
     private val repository: WorkoutRepository,
     private val settingsRepository: SettingsRepository,
     private val session: WorkoutSession,
+    pro: ProManager,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -144,8 +147,9 @@ class BuilderViewModel @AssistedInject constructor(
     private var savedId = key.workoutId
 
     val state: StateFlow<BuilderUiState> =
-        combine(draft, settingsRepository.settings, loaded) { d, s, l ->
+        combine(draft, settingsRepository.settings, loaded, pro.isPro) { d, s, l, isPro ->
             BuilderUiState(
+                isPro = isPro,
                 draft = d,
                 settings = s,
                 preview = runCatching { preview(d.toConfig(), s.unit, s.lastRunSpeedKmh, s.lastWalkSpeedKmh) }.getOrNull(),
