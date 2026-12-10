@@ -180,7 +180,7 @@ private fun PulseRing(state: SessionState, unit: DistanceUnit, modifier: Modifie
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                phaseLabel(segment.type, state.config).uppercase() + if (paused) " · PAUSED" else "",
+                phaseLabel(segment, state.config).uppercase() + if (paused) " · PAUSED" else "",
                 color = color,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -212,9 +212,9 @@ internal fun phaseSubline(state: SessionState, unit: DistanceUnit): String {
         treadmill != null && segment.type != PhaseType.PREPARE -> {
             val speed = treadmill.speedFor(segment.type) * 1_000 / unit.meters
             "%.1f %s".format(speed, if (unit == DistanceUnit.MILES) "mph" else "km/h") +
-                (next?.let { " · next ${phaseLabel(it.type, state.config).lowercase()} ${Format.duration(it.durationMs)}" } ?: "")
+                (next?.let { " · next ${phaseLabel(it, state.config).lowercase()} ${Format.duration(it.durationMs)}" } ?: "")
         }
-        next != null -> "Next: ${phaseLabel(next.type, state.config).lowercase()} ${Format.duration(next.durationMs)}"
+        next != null -> "Next: ${phaseLabel(next, state.config).lowercase()} ${Format.duration(next.durationMs)}"
         else -> "Last one"
     }
 }

@@ -32,6 +32,7 @@ import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutStyle
 import com.pulsedeck.app.ui.components.ChoiceRow
+import com.pulsedeck.app.ui.components.StepperRow
 import com.pulsedeck.core.timer.DistanceUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -53,6 +54,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     }
     fun setVibration(on: Boolean) {
         viewModelScope.launch { repository.setVibration(on) }
+    }
+    fun setWeeklyGoal(goal: Int) {
+        viewModelScope.launch { repository.setWeeklyGoal(goal) }
     }
     fun setWorkoutStyle(style: WorkoutStyle) {
         viewModelScope.launch { repository.setWorkoutStyle(style) }
@@ -87,6 +91,14 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 options = listOf(DistanceUnit.KILOMETERS to "Kilometers", DistanceUnit.MILES to "Miles"),
                 selected = settings.unit,
                 onSelect = viewModel::setUnit,
+            )
+            Text("Weekly goal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+            StepperRow(
+                "Workouts per week",
+                if (settings.weeklyGoal == 0) "Off" else settings.weeklyGoal.toString(),
+                onMinus = { viewModel.setWeeklyGoal(settings.weeklyGoal - 1) },
+                onPlus = { viewModel.setWeeklyGoal(settings.weeklyGoal + 1) },
+                minusEnabled = settings.weeklyGoal > 0,
             )
             Text("Workout screen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
             ChoiceRow(

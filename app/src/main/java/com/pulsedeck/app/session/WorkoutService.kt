@@ -115,14 +115,14 @@ class WorkoutService : LifecycleService() {
             finished -> "Workout complete"
             segment == null -> state.config.name
             else -> buildString {
-                append(phaseLabel(segment.type, state.config))
+                append(phaseLabel(segment, state.config))
                 if (segment.round > 0) append(" · round ${segment.round} of ${snapshot.projectedRounds}")
             }
         }
         val text = when {
             finished -> "${state.config.name} · ${Format.duration(snapshot.elapsedMs)}"
             paused -> "Paused · ${Format.countdown(snapshot.segmentRemainingMs)} left"
-            else -> snapshot.next?.let { "Next: ${phaseLabel(it.type, state.config)} ${Format.duration(it.durationMs)}" } ?: "Last one"
+            else -> snapshot.next?.let { "Next: ${phaseLabel(it, state.config)} ${Format.duration(it.durationMs)}" } ?: "Last one"
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)

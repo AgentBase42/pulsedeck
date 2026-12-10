@@ -49,6 +49,10 @@ interface WorkoutLogDao {
     @Query("SELECT * FROM workout_log WHERE finishedAt >= :fromMillis AND finishedAt < :toMillis ORDER BY finishedAt DESC")
     fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<WorkoutLogEntity>>
 
+    /** Just the finish times, for streaks and the weekly goal. */
+    @Query("SELECT finishedAt FROM workout_log WHERE finishedAt >= :fromMillis")
+    fun observeFinishTimesSince(fromMillis: Long): Flow<List<Long>>
+
     @Query("SELECT * FROM workout_log WHERE id = :id")
     suspend fun get(id: Long): WorkoutLogEntity?
 
@@ -66,6 +70,7 @@ interface WorkoutLogDao {
 class WorkoutLogRepository @Inject constructor(private val dao: WorkoutLogDao) {
     fun observeBetween(fromMillis: Long, toMillis: Long): Flow<List<WorkoutLogEntity>> = dao.observeBetween(fromMillis, toMillis)
     fun observe(id: Long): Flow<WorkoutLogEntity?> = dao.observe(id)
+    fun observeFinishTimesSince(fromMillis: Long): Flow<List<Long>> = dao.observeFinishTimesSince(fromMillis)
     suspend fun get(id: Long): WorkoutLogEntity? = dao.get(id)
 
     /** Inserts when the id is 0, otherwise replaces. Returns the row id. */
@@ -98,5 +103,13 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
             """.trimIndent(),
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_log_finishedAt` ON `workout_log` (`finishedAt`)")
+    }
+}
+
+/** v2 -> v3 adds custom rest names and moves (exercise lists) to saved workouts. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `workouts` ADD COLUMN `restLabel` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `workouts` ADD COLUMN `exercises` TEXT NOT NULL DEFAULT '[]'")
     }
 }

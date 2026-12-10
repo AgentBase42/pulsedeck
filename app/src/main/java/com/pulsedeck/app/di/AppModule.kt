@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.pulsedeck.app.data.PulseDeckDatabase
 import com.pulsedeck.app.data.MIGRATION_1_2
+import com.pulsedeck.app.data.MIGRATION_2_3
 import com.pulsedeck.app.data.WorkoutDao
 import com.pulsedeck.app.data.WorkoutLogDao
 import dagger.Module
@@ -29,7 +30,7 @@ object AppModule {
     @Singleton
     fun database(@ApplicationContext context: Context): PulseDeckDatabase =
         Room.databaseBuilder(context, PulseDeckDatabase::class.java, "pulsedeck.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

@@ -2,6 +2,7 @@ package com.pulsedeck.app.ui.builder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pulsedeck.app.data.Presets
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutRepository
@@ -10,6 +11,7 @@ import com.pulsedeck.app.session.WorkoutSession
 import com.pulsedeck.app.ui.WorkoutPreview
 import com.pulsedeck.app.ui.preview
 import com.pulsedeck.core.timer.DistanceSource
+import com.pulsedeck.core.timer.Exercise
 import com.pulsedeck.core.timer.Goal
 import com.pulsedeck.core.timer.IntervalConfig
 import dagger.assisted.Assisted
@@ -47,14 +49,24 @@ data class Draft(
     val walkKmh: Double = 5.0,
     val warmupKmh: Double = 5.0,
     val cooldownKmh: Double = 5.0,
+    /** Custom rest name; blank keeps "Rest". */
+    val restLabel: String = "",
+    /** Named moves. With moves, [rounds] counts laps of the whole list instead of single rounds. */
+    val moves: List<Exercise> = emptyList(),
 ) {
+    private val namedMoves: List<Exercise> get() = moves.filter { it.name.isNotBlank() }.map { it.copy(name = it.name.trim()) }
+
     fun toConfig(): IntervalConfig = IntervalConfig(
         name = name.ifBlank { defaultName() },
         prepareSec = prepareSec,
         warmupSec = warmupSec,
         workSec = workSec,
         restSec = restSec,
-        rounds = if (goalKind == GoalKind.ROUNDS) rounds else 1,
+        rounds = when {
+            goalKind != GoalKind.ROUNDS -> 1
+            namedMoves.isNotEmpty() -> rounds * namedMoves.size
+            else -> rounds
+        },
         sets = if (goalKind == GoalKind.ROUNDS) sets else 1,
         setRestSec = if (goalKind == GoalKind.ROUNDS && sets > 1) setRestSec else 0,
         cooldownSec = cooldownSec,
@@ -68,10 +80,12 @@ data class Draft(
                 },
             )
         },
+        restLabel = if (goalKind == GoalKind.ROUNDS) restLabel.trim() else "",
+        exercises = if (goalKind == GoalKind.ROUNDS) namedMoves else emptyList(),
     )
 
     private fun defaultName(): String = when (goalKind) {
-        GoalKind.ROUNDS -> "$rounds-round intervals"
+        GoalKind.ROUNDS -> if (namedMoves.isNotEmpty()) "${namedMoves.size}-move circuit" else "$rounds-round intervals"
         GoalKind.DISTANCE -> "Run/walk to %.1f km".format(goalMeters / 1_000)
     }
 
@@ -85,7 +99,8 @@ data class Draft(
                 warmupSec = config.warmupSec,
                 workSec = config.workSec,
                 restSec = config.restSec,
-                rounds = config.rounds,
+                // With moves the builder edits laps; round down so a hand-made odd count isn't inflated.
+                rounds = if (config.exercises.isEmpty()) config.rounds else (config.rounds / config.exercises.size).coerceAtLeast(1),
                 sets = config.sets,
                 setRestSec = config.setRestSec.takeIf { it > 0 } ?: 60,
                 cooldownSec = config.cooldownSec,
@@ -96,6 +111,8 @@ data class Draft(
                 walkKmh = treadmill?.restSpeedKmh ?: 5.0,
                 warmupKmh = treadmill?.warmupSpeedKmh ?: 5.0,
                 cooldownKmh = treadmill?.cooldownSpeedKmh ?: 5.0,
+                restLabel = config.restLabel,
+                moves = config.exercises,
             )
         }
     }
@@ -140,8 +157,11 @@ class BuilderViewModel @AssistedInject constructor(
     init {
         viewModelScope.launch {
             val existing = if (key.workoutId != 0L) repository.get(key.workoutId) else null
+            val preset = key.presetId?.let(Presets::byId)
             draft.value = if (existing != null) {
                 Draft.from(existing.config)
+            } else if (preset != null) {
+                Draft.from(preset.config)
             } else {
                 // New treadmill workouts start from the speeds the user ran last time.
                 val s = settingsRepository.settings.first()

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pulsedeck.core.timer.DistanceUnit
@@ -28,6 +29,8 @@ data class UserSettings(
     val vibration: Boolean = true,
     val voice: Boolean = true,
     val workoutStyle: WorkoutStyle = WorkoutStyle.RING,
+    /** Workouts per week to aim for; 0 turns the goal and streak off. */
+    val weeklyGoal: Int = 3,
     /** Last treadmill speeds used, so a new treadmill workout starts with the user's numbers. */
     val lastRunSpeedKmh: Double = 9.5,
     val lastWalkSpeedKmh: Double = 5.0,
@@ -44,6 +47,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val vibration = booleanPreferencesKey("vibration")
         val voice = booleanPreferencesKey("voice")
         val workoutStyle = stringPreferencesKey("workout_style")
+        val weeklyGoal = intPreferencesKey("weekly_goal")
         val runSpeed = doublePreferencesKey("last_run_speed_kmh")
         val walkSpeed = doublePreferencesKey("last_walk_speed_kmh")
     }
@@ -55,6 +59,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
     suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
     suspend fun setWorkoutStyle(style: WorkoutStyle) = context.dataStore.edit { it[Keys.workoutStyle] = style.name }
+    suspend fun setWeeklyGoal(goal: Int) = context.dataStore.edit { it[Keys.weeklyGoal] = goal.coerceIn(0, 14) }
     suspend fun setTreadmillSpeeds(runKmh: Double, walkKmh: Double) = context.dataStore.edit {
         it[Keys.runSpeed] = runKmh
         it[Keys.walkSpeed] = walkKmh
@@ -66,6 +71,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         vibration = this[Keys.vibration] ?: true,
         voice = this[Keys.voice] ?: true,
         workoutStyle = this[Keys.workoutStyle]?.let { runCatching { WorkoutStyle.valueOf(it) }.getOrNull() } ?: WorkoutStyle.RING,
+        weeklyGoal = this[Keys.weeklyGoal] ?: 3,
         lastRunSpeedKmh = this[Keys.runSpeed] ?: 9.5,
         lastWalkSpeedKmh = this[Keys.walkSpeed] ?: 5.0,
     )

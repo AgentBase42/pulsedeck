@@ -51,6 +51,7 @@ fun PulseDeckNavigation(openWorkoutRequest: Int, hasActiveWorkout: () -> Boolean
                     onEditWorkout = { id -> backStack.add(Builder(id)) },
                     onOpenSettings = { backStack.add(Settings) },
                     onOpenLog = { backStack.add(Log) },
+                    onOpenPreset = { id -> backStack.add(Builder(presetId = id)) },
                     onWorkoutStarted = ::showWorkout,
                 )
             }

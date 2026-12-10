@@ -22,7 +22,7 @@ interface WorkoutDao {
     suspend fun delete(id: Long)
 }
 
-@Database(entities = [WorkoutEntity::class, WorkoutLogEntity::class], version = 2, exportSchema = true)
+@Database(entities = [WorkoutEntity::class, WorkoutLogEntity::class], version = 3, exportSchema = true)
 abstract class PulseDeckDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun workoutLogDao(): WorkoutLogDao

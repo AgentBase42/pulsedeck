@@ -13,6 +13,8 @@ data class Segment(
     val set: Int = 0,
     /** True when this segment was shortened so a distance goal lands exactly. */
     val trimmed: Boolean = false,
+    /** User's name for this block, such as "Burpees". Null means use the default phase name. */
+    val label: String? = null,
 ) {
     init {
         require(durationMs > 0) { "Segment duration must be positive, was $durationMs" }
@@ -64,6 +66,16 @@ sealed interface Goal {
     }
 }
 
+/**
+ * A named move in a workout. Rounds cycle through the list, so one entry labels every round and a
+ * longer list makes a circuit. [workSec] overrides the workout's work time for this move.
+ */
+data class Exercise(val name: String, val workSec: Int? = null) {
+    init {
+        require(workSec == null || workSec > 0) { "Exercise time must be positive" }
+    }
+}
+
 /** A user-editable workout definition. Durations are in seconds to match what people type. */
 data class IntervalConfig(
     val name: String = "Workout",
@@ -76,7 +88,15 @@ data class IntervalConfig(
     val setRestSec: Int = 0,
     val cooldownSec: Int = 0,
     val goal: Goal = Goal.Rounds,
+    /** Custom name for rest blocks, such as "Breathe". Blank keeps the default. */
+    val restLabel: String = "",
+    /** Moves for rounds-based workouts; empty means plain work/rest. Ignored for distance goals. */
+    val exercises: List<Exercise> = emptyList(),
 ) {
+    /** The move for a 1-based round, cycling through [exercises]. */
+    fun exerciseFor(round: Int): Exercise? =
+        if (exercises.isEmpty() || round < 1) null else exercises[(round - 1) % exercises.size]
+
     init {
         require(workSec > 0) { "Work must be at least 1 second" }
         require(restSec >= 0 && prepareSec >= 0 && warmupSec >= 0 && setRestSec >= 0 && cooldownSec >= 0) {

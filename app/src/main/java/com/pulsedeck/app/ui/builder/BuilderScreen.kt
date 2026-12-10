@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -59,6 +61,7 @@ import com.pulsedeck.app.ui.components.StepperRow
 import com.pulsedeck.app.ui.components.rememberStartGate
 import com.pulsedeck.app.ui.theme.PulseColors
 import com.pulsedeck.core.timer.DistanceUnit
+import com.pulsedeck.core.timer.Exercise
 import com.pulsedeck.core.timer.Format
 import kotlin.math.roundToInt
 
@@ -304,8 +307,18 @@ private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Dr
             minusEnabled = draft.restSec > 0,
         )
         if (!distance) {
+            OutlinedTextField(
+                value = draft.restLabel,
+                onValueChange = { v -> edit { it.copy(restLabel = v.take(24)) } },
+                label = { Text("Rest name (optional)") },
+                placeholder = { Text("Rest") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            )
+            MovesSection(draft, edit)
             StepperRow(
-                "Rounds", draft.rounds.toString(),
+                if (draft.moves.isEmpty()) "Rounds" else "Laps of all moves", draft.rounds.toString(),
                 onMinus = { edit { it.copy(rounds = (it.rounds - 1).coerceAtLeast(1)) } },
                 onPlus = { edit { it.copy(rounds = (it.rounds + 1).coerceAtMost(99)) } },
                 minusEnabled = draft.rounds > 1,
@@ -376,3 +389,72 @@ private fun stepSpeed(kmh: Double, unit: DistanceUnit, delta: Double): Double {
 
 /** What the type picker shows; maps onto the draft's goal kind and distance source. */
 private enum class WorkoutMode { WORKOUT, GPS, TREADMILL }
+
+/**
+ * Named moves. One move renames every work block ("Burpees"); several make a circuit, each with an
+ * optional time of its own.
+ */
+@Composable
+private fun MovesSection(draft: Draft, edit: ((Draft) -> Draft) -> Unit) {
+    fun update(index: Int, change: (Exercise) -> Exercise) =
+        edit { d -> d.copy(moves = d.moves.mapIndexed { i, m -> if (i == index) change(m) else m }) }
+
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text("Moves", style = MaterialTheme.typography.titleSmall)
+        Text(
+            if (draft.moves.isEmpty()) "Name your work blocks, like Burpees, or add several to make a circuit."
+            else "Rounds go through these in order.",
+            style = MaterialTheme.typography.bodySmall,
+            color = PulseColors.InkSoft,
+        )
+        draft.moves.forEachIndexed { index, move ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .background(PulseColors.Surface, RoundedCornerShape(14.dp))
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = move.name,
+                        onValueChange = { v -> update(index) { it.copy(name = v.take(32)) } },
+                        label = { Text("Move ${index + 1}") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { edit { d -> d.copy(moves = d.moves.filterIndexed { i, _ -> i != index }) } }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Remove ${move.name.ifBlank { "move ${index + 1}" }}")
+                    }
+                }
+                StepperRow(
+                    "Time",
+                    move.workSec?.let { Format.duration(it * 1_000L) } ?: "Same (${Format.duration(draft.workSec * 1_000L)})",
+                    onMinus = {
+                        update(index) { m ->
+                            val next = stepSeconds(m.workSec ?: draft.workSec, -1, min = 5)
+                            // Stepping back onto the workout's own time clears the override.
+                            m.copy(workSec = next.takeIf { it != draft.workSec })
+                        }
+                    },
+                    onPlus = {
+                        update(index) { m ->
+                            val next = stepSeconds(m.workSec ?: draft.workSec, +1)
+                            m.copy(workSec = next.takeIf { it != draft.workSec })
+                        }
+                    },
+                    minusEnabled = (move.workSec ?: draft.workSec) > 5,
+                    swatch = PulseColors.Lime,
+                )
+            }
+        }
+        TextButton(
+            onClick = { edit { d -> d.copy(moves = d.moves + Exercise("")) } },
+            enabled = draft.moves.size < 30,
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Text("  Add move", color = PulseColors.Lime)
+        }
+    }
+}

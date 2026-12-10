@@ -25,17 +25,18 @@ object PlanBuilder {
         addLeadIn(config)
         for (set in 1..config.sets) {
             for (round in 1..config.rounds) {
-                add(Segment(PhaseType.WORK, config.workSec.ms, round = round, set = set))
+                val move = config.exerciseFor(round)
+                add(Segment(PhaseType.WORK, (move?.workSec ?: config.workSec).ms, round = round, set = set, label = move?.name?.takeIf { it.isNotBlank() }))
                 val lastRoundOfSet = round == config.rounds
                 val lastSet = set == config.sets
                 when {
                     !lastRoundOfSet && config.restSec > 0 ->
-                        add(Segment(PhaseType.REST, config.restSec.ms, round = round, set = set))
+                        add(Segment(PhaseType.REST, config.restSec.ms, round = round, set = set, label = config.restLabelOrNull))
                     // Between sets a dedicated set rest replaces the normal rest when one is configured.
                     lastRoundOfSet && !lastSet && config.setRestSec > 0 ->
                         add(Segment(PhaseType.SET_REST, config.setRestSec.ms, set = set))
                     lastRoundOfSet && !lastSet && config.restSec > 0 ->
-                        add(Segment(PhaseType.REST, config.restSec.ms, round = round, set = set))
+                        add(Segment(PhaseType.REST, config.restSec.ms, round = round, set = set, label = config.restLabelOrNull))
                 }
             }
         }
@@ -55,6 +56,8 @@ object PlanBuilder {
     internal fun MutableList<Segment>.addCooldown(config: IntervalConfig) {
         if (config.cooldownSec > 0) add(Segment(PhaseType.COOLDOWN, config.cooldownSec.ms))
     }
+
+    private val IntervalConfig.restLabelOrNull: String? get() = restLabel.takeIf { it.isNotBlank() }
 
     private val Int.ms: Long get() = this * 1_000L
 }

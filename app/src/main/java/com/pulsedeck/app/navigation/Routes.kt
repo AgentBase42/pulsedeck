@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object Home : NavKey
 
-/** [workoutId] 0 means a new workout. */
+/** [workoutId] 0 means a new workout; [presetId] starts the new workout from a ready-made one. */
 @Serializable
-data class Builder(val workoutId: Long = 0L) : NavKey
+data class Builder(val workoutId: Long = 0L, val presetId: String? = null) : NavKey
 
 @Serializable
 data object Workout : NavKey

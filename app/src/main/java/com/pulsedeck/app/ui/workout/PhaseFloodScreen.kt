@@ -115,7 +115,7 @@ internal fun PhaseFloodWorkout(
 
         Spacer(Modifier.weight(1f))
         Text(
-            phaseLabel(segment.type, state.config).uppercase(),
+            phaseLabel(segment, state.config).uppercase(),
             color = ink,
             fontFamily = Condensed,
             fontWeight = FontWeight.ExtraBold,

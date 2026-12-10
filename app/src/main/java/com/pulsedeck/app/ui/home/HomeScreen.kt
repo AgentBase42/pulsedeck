@@ -68,6 +68,7 @@ fun HomeScreen(
     onEditWorkout: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLog: () -> Unit,
+    onOpenPreset: (String) -> Unit,
     onWorkoutStarted: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -129,6 +130,15 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "tabata") { QuickTabataCard(onStart = { startWorkout(IntervalConfig.TABATA) }) }
+            state.weekly?.let { weekly ->
+                item(key = "weekly") { WeeklyGoalCard(weekly, onClick = onOpenLog) }
+            }
+            item(key = "presets-header", span = { GridItemSpan(maxLineSpan) }) {
+                Text("Ready-made", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+            }
+            item(key = "presets", span = { GridItemSpan(maxLineSpan) }) {
+                PresetRow(onOpen = onOpenPreset, onStart = startWorkout)
+            }
             if (state.workouts.isNotEmpty()) {
                 item(key = "saved-header", span = { GridItemSpan(maxLineSpan) }) {
                     Text("Saved workouts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))

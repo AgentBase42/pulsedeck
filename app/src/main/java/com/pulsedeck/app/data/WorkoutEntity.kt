@@ -1,8 +1,10 @@
 package com.pulsedeck.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.pulsedeck.core.timer.DistanceSource
+import com.pulsedeck.core.timer.Exercise
 import com.pulsedeck.core.timer.Goal
 import com.pulsedeck.core.timer.IntervalConfig
 
@@ -26,7 +28,24 @@ data class WorkoutEntity(
     val warmupSpeedKmh: Double?,
     val cooldownSpeedKmh: Double?,
     val updatedAt: Long,
+    /** Added in DB v3. Defaults must match MIGRATION_2_3 exactly or Room's schema check fails. */
+    @ColumnInfo(defaultValue = "''") val restLabel: String = "",
+    /** Moves as JSON, see [MoveJson]. */
+    @ColumnInfo(defaultValue = "'[]'") val exercises: String = "[]",
 )
+
+/** JSON shape for a stored move. Kept separate from the core model so the core stays dependency-free. */
+@kotlinx.serialization.Serializable
+private data class MoveJson(val name: String, val workSec: Int? = null)
+
+private val movesJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+internal fun encodeMoves(moves: List<Exercise>): String =
+    movesJson.encodeToString(moves.map { MoveJson(it.name, it.workSec) })
+
+internal fun decodeMoves(json: String): List<Exercise> =
+    runCatching { movesJson.decodeFromString<List<MoveJson>>(json) }.getOrDefault(emptyList())
+        .mapNotNull { m -> runCatching { Exercise(m.name, m.workSec) }.getOrNull() }
 
 object GoalType {
     const val ROUNDS = "rounds"
@@ -63,6 +82,8 @@ fun WorkoutEntity.toSaved(): SavedWorkout {
             setRestSec = setRestSec,
             cooldownSec = cooldownSec,
             goal = goal,
+            restLabel = restLabel,
+            exercises = decodeMoves(exercises),
         ),
     )
 }
@@ -92,5 +113,7 @@ fun IntervalConfig.toEntity(id: Long = 0, now: Long = System.currentTimeMillis()
         warmupSpeedKmh = treadmill?.warmupSpeedKmh,
         cooldownSpeedKmh = treadmill?.cooldownSpeedKmh,
         updatedAt = now,
+        restLabel = restLabel,
+        exercises = encodeMoves(exercises),
     )
 }
