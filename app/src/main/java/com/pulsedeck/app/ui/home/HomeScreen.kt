@@ -1,6 +1,14 @@
 package com.pulsedeck.app.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.pulsedeck.app.ui.theme.FigureStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +28,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,14 +53,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pulsedeck.app.data.SavedWorkout
 import com.pulsedeck.app.data.UserSettings
-import com.pulsedeck.app.ui.components.SegmentStrip
 import com.pulsedeck.app.ui.components.rememberStartGate
 import com.pulsedeck.app.ui.preview
 import com.pulsedeck.app.ui.theme.PulseColors
 import com.pulsedeck.core.timer.DistanceSource
 import com.pulsedeck.core.timer.Goal
 import com.pulsedeck.core.timer.IntervalConfig
-import com.pulsedeck.core.timer.PlanBuilder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +108,7 @@ fun HomeScreen(
             ExtendedFloatingActionButton(
                 onClick = onNewWorkout,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Build a workout") },
+                text = { Text("New workout") },
             )
         },
     ) { padding ->
@@ -123,6 +126,11 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "tabata") { QuickTabataCard(onStart = { startWorkout(IntervalConfig.TABATA) }) }
+            if (state.workouts.isNotEmpty()) {
+                item(key = "saved-header", span = { GridItemSpan(maxLineSpan) }) {
+                    Text("Saved workouts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
             if (!state.loading && state.workouts.isEmpty()) {
                 item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
@@ -148,25 +156,24 @@ fun HomeScreen(
 
 @Composable
 private fun QuickTabataCard(onStart: () -> Unit) {
-    val plan = remember { PlanBuilder.build(IntervalConfig.TABATA) }
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PulseColors.Night, contentColor = androidx.compose.ui.graphics.Color.White),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            // Lime light leaking in from the top right, as in design option 1.
+            .background(Brush.radialGradient(listOf(PulseColors.LimeDeep, PulseColors.Surface), center = Offset(900f, 0f), radius = 900f))
+            .border(1.dp, Color(0xFF2F3A17), RoundedCornerShape(24.dp))
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Quick Tabata", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text("4:00", style = MaterialTheme.typography.titleLarge)
-            }
-            Text("20s work · 10s rest · 8 rounds", style = MaterialTheme.typography.bodyMedium, color = PulseColors.NightSoft)
-            SegmentStrip(plan.segments, height = 14.dp, description = "8 rounds of 20 seconds work and 10 seconds rest")
-            Button(
-                onClick = onStart,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Work, contentColor = PulseColors.Ink),
-            ) { Text("Start Tabata", fontWeight = FontWeight.ExtraBold) }
-        }
+        Text("Quick Tabata", style = MaterialTheme.typography.labelLarge, color = PulseColors.Lime)
+        Text("20 / 10 × 8", style = MaterialTheme.typography.displayMedium.copy(fontSize = 52.sp, lineHeight = 54.sp))
+        Text("4:00 total · work 20s · rest 10s", style = MaterialTheme.typography.bodyMedium, color = PulseColors.InkSoft)
+        Button(
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp),
+            shape = RoundedCornerShape(26.dp),
+        ) { Text("Start", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -181,36 +188,34 @@ private fun SavedWorkoutCard(
     val preview = remember(workout.config, settings) {
         preview(workout.config, settings.unit, settings.lastRunSpeedKmh, settings.lastWalkSpeedKmh)
     }
+    val isDistance = workout.config.goal is Goal.Distance
     var menu by remember { mutableStateOf(false) }
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        modifier = Modifier.clickable(onClickLabel = "Start ${workout.config.name}", onClick = onStart),
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(PulseColors.Surface)
+            .clickable(onClickLabel = "Start ${workout.config.name}", onClick = onStart)
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 16.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(workout.config.name, style = MaterialTheme.typography.titleMedium)
-                    Text(preview.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(preview.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More for ${workout.config.name}") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
-                    }
-                }
-            }
-            Box(Modifier.padding(end = 12.dp)) {
-                SegmentStrip(preview.segments, height = 10.dp, description = preview.planLine ?: preview.summary)
-            }
+        Column(Modifier.weight(1f)) {
+            Text(workout.config.name, style = MaterialTheme.typography.titleMedium)
+            Text(preview.summary, style = MaterialTheme.typography.bodyMedium, color = PulseColors.InkSoft)
             preview.planLine?.let {
                 Text(
-                    if (preview.isEstimate) "About $it at your usual pace" else it,
+                    if (preview.isEstimate) "About $it" else it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PulseColors.InkSoft,
                 )
+            }
+        }
+        Text(preview.headline, style = FigureStyle, color = if (isDistance) PulseColors.Lime else PulseColors.Blue)
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More for ${workout.config.name}") }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Edit") }, onClick = { menu = false; onEdit() })
+                DropdownMenuItem(text = { Text("Delete") }, onClick = { menu = false; onDelete() })
             }
         }
     }

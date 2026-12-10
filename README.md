@@ -15,6 +15,11 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Beeps, vibration and spoken cues, each switchable
 - Edge-to-edge, with two-pane layouts on tablets and foldables
 
+**Two workout screens**
+
+- **Pulse Ring** (default): a dark, low-glare screen with a glowing countdown ring. Lime means work, blue means rest.
+- **Phase Flood** (optional): the whole screen turns the phase colour (red for work, teal for rest, yellow for warm-up and cool-down) with a countdown big enough to read from the floor. Switch in Settings, or tap the palette icon mid-workout.
+
 **Running mode (optional)**
 
 Set a 3:00 run / 1:00 walk and a 3.5 km goal, and PulseDeck adds or drops intervals to match:
@@ -50,6 +55,10 @@ Follows guidance from [android/skills](https://github.com/android/skills):
 ```
 
 Requires JDK 17+ and the Android SDK (compileSdk 37).
+
+## Credits
+
+Numbers use [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) by Jeremy Tribby, under the SIL Open Font License 1.1.
 
 ---
 

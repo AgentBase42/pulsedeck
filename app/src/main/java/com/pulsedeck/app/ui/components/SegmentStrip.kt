@@ -54,7 +54,7 @@ fun SegmentStrip(
             drawRect(color, Offset(x, 0f), Size(w, size.height))
             if (segment.trimmed) {
                 // Diagonal hatching inside the block.
-                val stripe = PulseColors.WorkPale.copy(alpha = if (dim) 0.3f else 1f)
+                val stripe = PulseColors.LimeDeep.copy(alpha = if (dim) 0.3f else 1f)
                 clipRect(x, 0f, x + w, size.height) {
                     var sx = x - size.height
                     val step = 8.dp.toPx()

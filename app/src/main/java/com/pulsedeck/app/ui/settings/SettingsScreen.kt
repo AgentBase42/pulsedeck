@@ -30,6 +30,7 @@ import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.BuildConfig
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
+import com.pulsedeck.app.data.WorkoutStyle
 import com.pulsedeck.app.ui.components.ChoiceRow
 import com.pulsedeck.core.timer.DistanceUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,6 +53,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     }
     fun setVibration(on: Boolean) {
         viewModelScope.launch { repository.setVibration(on) }
+    }
+    fun setWorkoutStyle(style: WorkoutStyle) {
+        viewModelScope.launch { repository.setWorkoutStyle(style) }
     }
     fun setVoice(on: Boolean) {
         viewModelScope.launch { repository.setVoice(on) }
@@ -83,6 +87,18 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 options = listOf(DistanceUnit.KILOMETERS to "Kilometers", DistanceUnit.MILES to "Miles"),
                 selected = settings.unit,
                 onSelect = viewModel::setUnit,
+            )
+            Text("Workout screen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+            ChoiceRow(
+                options = listOf(WorkoutStyle.RING to "Pulse Ring", WorkoutStyle.FLOOD to "Phase Flood"),
+                selected = settings.workoutStyle,
+                onSelect = viewModel::setWorkoutStyle,
+            )
+            Text(
+                if (settings.workoutStyle == WorkoutStyle.RING) "Dark screen with a countdown ring."
+                else "The whole screen turns the phase colour. Easy to read from the floor.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 6.dp),
             )
             Text("Cues", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ToggleRow("Beeps", "Countdown beeps and a tone at each phase change", settings.sound, viewModel::setSound)

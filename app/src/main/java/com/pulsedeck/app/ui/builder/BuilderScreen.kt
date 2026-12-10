@@ -1,6 +1,18 @@
 package com.pulsedeck.app.ui.builder
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,8 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -140,39 +150,36 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
 
 @Composable
 private fun PlanCard(preview: WorkoutPreview, isDistance: Boolean) {
-    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (preview.isEstimate) "Your plan (estimate)" else "Your plan", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SegmentStrip(preview.segments, height = 36.dp, description = preview.planLine ?: preview.summary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isDistance) Stat(preview.headline, "goal", Modifier.weight(1f))
-                Stat(
-                    preview.rounds.toString() + (preview.finalMs?.let { " + " + Format.duration(it) } ?: ""),
-                    if (preview.finalMs != null) "rounds + last" else "rounds",
-                    Modifier.weight(1f),
-                )
-                Stat(Format.duration(preview.totalMs), "total", Modifier.weight(1f))
-            }
-            preview.planLine?.let {
-                Text(
-                    if (preview.isEstimate) {
-                        "Outdoors, PulseDeck tracks your real distance and adds or drops rounds as you go. This estimate uses your usual treadmill speeds."
-                    } else {
-                        "$it. The striped block is the shortened last interval that lands you exactly on the goal."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Option 1's "PulseDeck worked it out" callout: lime-edged, the answer in one line.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(PulseColors.LimeWash)
+            .border(1.dp, PulseColors.LimeDeep, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            if (preview.isEstimate) "PulseDeck's estimate" else if (isDistance) "PulseDeck worked it out" else "Your workout",
+            style = MaterialTheme.typography.labelLarge,
+            color = PulseColors.Lime,
+        )
+        Text(
+            preview.planLine ?: preview.summary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            "${Format.duration(preview.totalMs)} total" + when {
+                preview.isEstimate -> " at your usual pace. Outdoors, GPS adds or drops rounds as you go."
+                preview.finalMs != null -> " · last interval trimmed to land on ${preview.headline}"
+                else -> ""
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SegmentStrip(preview.segments, height = 10.dp, description = preview.planLine ?: preview.summary)
     }
 }
 
@@ -181,15 +188,27 @@ private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
 private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit) {
     val shown = draft.goalMeters / unit.meters
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Distance", style = MaterialTheme.typography.titleMedium)
-        StepperRow(
-            label = "Goal",
-            value = "%.1f %s".format(shown, unit.label),
-            onMinus = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, -0.1)) } },
-            onPlus = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, +0.1)) } },
-            minusEnabled = shown > 0.15,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalIconButton(
+                onClick = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, -0.1)) } },
+                enabled = shown > 0.15,
+                modifier = Modifier.size(52.dp),
+            ) { Icon(Icons.Filled.Remove, contentDescription = "Shorter goal") }
+            Text(
+                buildAnnotatedString {
+                    append("%.2f".format(shown))
+                    withStyle(SpanStyle(fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" ${unit.label}") }
+                },
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 76.sp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            FilledTonalIconButton(
+                onClick = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, +0.1)) } },
+                modifier = Modifier.size(52.dp),
+            ) { Icon(Icons.Filled.Add, contentDescription = "Longer goal") }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
             listOf(1.0, 3.0, 3.5, 5.0, 10.0, 21.1).forEach { preset ->
                 val meters = preset * unit.meters
                 FilterChip(
@@ -211,7 +230,7 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
                 value = "%.1f %s".format(draft.runKmh / unit.meters * 1_000, speedUnit),
                 onMinus = { edit { it.copy(runKmh = stepSpeed(it.runKmh, unit, -0.1)) } },
                 onPlus = { edit { it.copy(runKmh = stepSpeed(it.runKmh, unit, +0.1)) } },
-                swatch = PulseColors.Work,
+                swatch = PulseColors.Lime,
                 minusEnabled = draft.runKmh > 1.0,
             )
             StepperRow(
@@ -219,7 +238,7 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
                 value = "%.1f %s".format(draft.walkKmh / unit.meters * 1_000, speedUnit),
                 onMinus = { edit { it.copy(walkKmh = stepSpeed(it.walkKmh, unit, -0.1)) } },
                 onPlus = { edit { it.copy(walkKmh = stepSpeed(it.walkKmh, unit, +0.1)) } },
-                swatch = PulseColors.Rest,
+                swatch = PulseColors.Blue,
                 minusEnabled = draft.walkKmh > 0.05,
             )
             Text(
@@ -248,7 +267,7 @@ private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Dr
             "Warm-up", Format.duration(draft.warmupSec * 1_000L),
             onMinus = { edit { it.copy(warmupSec = stepSeconds(it.warmupSec, -1)) } },
             onPlus = { edit { it.copy(warmupSec = stepSeconds(it.warmupSec, +1)) } },
-            swatch = PulseColors.RestPale,
+            swatch = PulseColors.BlueSoft,
             minusEnabled = draft.warmupSec > 0,
         )
         if (treadmill && draft.warmupSec > 0) {
@@ -266,14 +285,14 @@ private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Dr
             if (distance) "Run" else "Work", Format.duration(draft.workSec * 1_000L),
             onMinus = { edit { it.copy(workSec = stepSeconds(it.workSec, -1, min = 5)) } },
             onPlus = { edit { it.copy(workSec = stepSeconds(it.workSec, +1)) } },
-            swatch = PulseColors.Work,
+            swatch = PulseColors.Lime,
             minusEnabled = draft.workSec > 5,
         )
         StepperRow(
             if (distance) "Walk" else "Rest", Format.duration(draft.restSec * 1_000L),
             onMinus = { edit { it.copy(restSec = stepSeconds(it.restSec, -1)) } },
             onPlus = { edit { it.copy(restSec = stepSeconds(it.restSec, +1)) } },
-            swatch = PulseColors.Rest,
+            swatch = PulseColors.Blue,
             minusEnabled = draft.restSec > 0,
         )
         if (!distance) {
@@ -305,7 +324,7 @@ private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Dr
             "Cool-down", Format.duration(draft.cooldownSec * 1_000L),
             onMinus = { edit { it.copy(cooldownSec = stepSeconds(it.cooldownSec, -1)) } },
             onPlus = { edit { it.copy(cooldownSec = stepSeconds(it.cooldownSec, +1)) } },
-            swatch = PulseColors.RestPale,
+            swatch = PulseColors.BlueSoft,
             minusEnabled = draft.cooldownSec > 0,
         )
         if (treadmill && draft.cooldownSec > 0) {

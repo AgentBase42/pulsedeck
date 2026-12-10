@@ -14,11 +14,20 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** Which look the running-workout screen uses. */
+enum class WorkoutStyle {
+    /** Dark screen with a glowing countdown ring (the default look). */
+    RING,
+    /** The whole screen turns the phase colour, with huge numbers. */
+    FLOOD,
+}
+
 data class UserSettings(
     val unit: DistanceUnit = DistanceUnit.KILOMETERS,
     val sound: Boolean = true,
     val vibration: Boolean = true,
     val voice: Boolean = true,
+    val workoutStyle: WorkoutStyle = WorkoutStyle.RING,
     /** Last treadmill speeds used, so a new treadmill workout starts with the user's numbers. */
     val lastRunSpeedKmh: Double = 9.5,
     val lastWalkSpeedKmh: Double = 5.0,
@@ -34,6 +43,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val sound = booleanPreferencesKey("sound")
         val vibration = booleanPreferencesKey("vibration")
         val voice = booleanPreferencesKey("voice")
+        val workoutStyle = stringPreferencesKey("workout_style")
         val runSpeed = doublePreferencesKey("last_run_speed_kmh")
         val walkSpeed = doublePreferencesKey("last_walk_speed_kmh")
     }
@@ -44,6 +54,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setSound(on: Boolean) = context.dataStore.edit { it[Keys.sound] = on }
     suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
     suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
+    suspend fun setWorkoutStyle(style: WorkoutStyle) = context.dataStore.edit { it[Keys.workoutStyle] = style.name }
     suspend fun setTreadmillSpeeds(runKmh: Double, walkKmh: Double) = context.dataStore.edit {
         it[Keys.runSpeed] = runKmh
         it[Keys.walkSpeed] = walkKmh
@@ -54,6 +65,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         sound = this[Keys.sound] ?: true,
         vibration = this[Keys.vibration] ?: true,
         voice = this[Keys.voice] ?: true,
+        workoutStyle = this[Keys.workoutStyle]?.let { runCatching { WorkoutStyle.valueOf(it) }.getOrNull() } ?: WorkoutStyle.RING,
         lastRunSpeedKmh = this[Keys.runSpeed] ?: 9.5,
         lastWalkSpeedKmh = this[Keys.walkSpeed] ?: 5.0,
     )

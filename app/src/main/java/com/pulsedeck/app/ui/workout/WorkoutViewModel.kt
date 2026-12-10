@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
+import com.pulsedeck.app.data.WorkoutStyle
 import com.pulsedeck.app.session.SessionState
 import com.pulsedeck.app.session.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,11 +12,12 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class WorkoutViewModel @Inject constructor(
     private val session: WorkoutSession,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val state: StateFlow<SessionState?> = session.state
@@ -26,4 +28,10 @@ class WorkoutViewModel @Inject constructor(
     fun togglePause() = session.togglePause()
     fun skip() = session.skip()
     fun stop() = session.stop()
+
+    /** Flips between Pulse Ring and Phase Flood mid-workout; the choice is saved for next time. */
+    fun toggleStyle() {
+        val next = if (settings.value.workoutStyle == WorkoutStyle.RING) WorkoutStyle.FLOOD else WorkoutStyle.RING
+        viewModelScope.launch { settingsRepository.setWorkoutStyle(next) }
+    }
 }

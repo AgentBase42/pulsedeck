@@ -2,8 +2,8 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- Run/walk strip: the app's core picture. -->
-    <path android:fillColor="#FFFF7A1A" android:pathData="M30,44h18v20h-18z" />
-    <path android:fillColor="#FF2F6FE4" android:pathData="M50,44h6v20h-6z" />
-    <path android:fillColor="#FFFF7A1A" android:pathData="M58,44h18v20h-18z" />
+    <path android:fillColor="#FFC6F432" android:pathData="M30,44h18v20h-18z" />
+    <path android:fillColor="#FF3D8BFF" android:pathData="M50,44h6v20h-6z" />
+    <path android:fillColor="#FFC6F432" android:pathData="M58,44h18v20h-18z" />
     <path android:fillColor="#FFFFFFFF" android:pathData="M51,36h3v36h-3z" />
 </vector>
