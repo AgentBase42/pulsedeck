@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -200,21 +202,52 @@ private fun Finished(session: WatchSession, data: WatchData, onDone: () -> Unit)
             ),
         )
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("Congrats!", color = LIME, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Text(session.config.name, textAlign = TextAlign.Center, maxLines = 2)
-        Text(Format.duration(s.elapsedMs), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text(
-            when (sent) {
-                null -> "Saving to phone…"
-                true -> "Saved to your phone log"
-                false -> "Phone not connected"
-            },
-            fontSize = 11.sp,
-            color = GREY,
-        )
-        CompactButton(onClick = { scope.launch { onDone() } }, modifier = Modifier.padding(top = 6.dp).size(48.dp), colors = ButtonDefaults.primaryButtonColors(backgroundColor = LIME)) {
-            Icon(Icons.Filled.Check, contentDescription = "Done", tint = Color.Black)
+    val t = celebrationClock()
+    // The total counts up from zero while the burst plays, then holds.
+    val shownMs = (s.elapsedMs * easeOut(((t - 0.5f) / 1.0f).coerceIn(0f, 1f))).toLong()
+    // The title runs through the palette as it pops in, then settles on lime.
+    val titleColors = CELEBRATION_COLORS.dropLast(1) + LIME
+    val colorPhase = (t / 0.3f).coerceAtMost(titleColors.size - 1f)
+    val i = colorPhase.toInt().coerceAtMost(titleColors.size - 2)
+    val titleColor = lerp(titleColors[i], titleColors[i + 1], (colorPhase - i).coerceIn(0f, 1f))
+    val late = ((t - 1.3f) / 0.4f).coerceIn(0f, 1f)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Celebration(t, Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(
+                "Congrats!",
+                color = titleColor,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.graphicsLayer { popScale(t, 0.1f).let { scaleX = it; scaleY = it } },
+            )
+            Text(
+                session.config.name,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.graphicsLayer { alpha = ((t - 0.5f) / 0.4f).coerceIn(0f, 1f) },
+            )
+            Text(Format.duration(shownMs), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Text(
+                when (sent) {
+                    null -> "Saving to phone…"
+                    true -> "Saved to your phone log"
+                    false -> "Phone not connected"
+                },
+                fontSize = 11.sp,
+                color = GREY,
+                modifier = Modifier.graphicsLayer { alpha = late },
+            )
+            CompactButton(
+                onClick = { scope.launch { onDone() } },
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .size(48.dp)
+                    .graphicsLayer { popScale(t, 1.3f).let { scaleX = it; scaleY = it } },
+                colors = ButtonDefaults.primaryButtonColors(backgroundColor = LIME),
+            ) {
+                Icon(Icons.Filled.Check, contentDescription = "Done", tint = Color.Black)
+            }
         }
     }
 }
