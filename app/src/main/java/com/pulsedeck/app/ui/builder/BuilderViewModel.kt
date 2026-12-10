@@ -12,6 +12,7 @@ import com.pulsedeck.app.session.WorkoutSession
 import com.pulsedeck.app.ui.WorkoutPreview
 import com.pulsedeck.app.ui.preview
 import com.pulsedeck.core.timer.DistanceSource
+import com.pulsedeck.core.timer.DistanceUnit
 import com.pulsedeck.core.timer.Exercise
 import com.pulsedeck.core.timer.Goal
 import com.pulsedeck.core.timer.IntervalConfig
@@ -57,8 +58,9 @@ data class Draft(
 ) {
     private val namedMoves: List<Exercise> get() = moves.filter { it.name.isNotBlank() }.map { it.copy(name = it.name.trim()) }
 
-    fun toConfig(): IntervalConfig = IntervalConfig(
-        name = name.ifBlank { defaultName() },
+    /** [unit] only names an unnamed distance workout ("Run/walk to 3 mi"); distances are stored in meters. */
+    fun toConfig(unit: DistanceUnit = DistanceUnit.KILOMETERS): IntervalConfig = IntervalConfig(
+        name = name.ifBlank { defaultName(unit) },
         prepareSec = prepareSec,
         warmupSec = warmupSec,
         workSec = workSec,
@@ -85,9 +87,9 @@ data class Draft(
         exercises = if (goalKind == GoalKind.ROUNDS) namedMoves else emptyList(),
     )
 
-    private fun defaultName(): String = when (goalKind) {
+    private fun defaultName(unit: DistanceUnit): String = when (goalKind) {
         GoalKind.ROUNDS -> if (namedMoves.isNotEmpty()) "${namedMoves.size}-move circuit" else "$rounds-round intervals"
-        GoalKind.DISTANCE -> "Run/walk to %.1f km".format(goalMeters / 1_000)
+        GoalKind.DISTANCE -> "Run/walk to ${formatGoal(goalMeters / unit.meters)} ${unit.label}"
     }
 
     companion object {
@@ -152,7 +154,7 @@ class BuilderViewModel @AssistedInject constructor(
                 isPro = isPro,
                 draft = d,
                 settings = s,
-                preview = runCatching { preview(d.toConfig(), s.unit, s.lastRunSpeedKmh, s.lastWalkSpeedKmh) }.getOrNull(),
+                preview = runCatching { preview(d.toConfig(s.unit), s.unit, s.lastRunSpeedKmh, s.lastWalkSpeedKmh) }.getOrNull(),
                 isNew = key.workoutId == 0L,
                 loaded = l,
             )
@@ -186,7 +188,7 @@ class BuilderViewModel @AssistedInject constructor(
 
     /** Saves, then hands the config to [then] (for example to start it). */
     fun save(then: (IntervalConfig) -> Unit = {}) {
-        val config = runCatching { draft.value.toConfig() }.getOrNull() ?: return
+        val config = runCatching { draft.value.toConfig(state.value.settings.unit) }.getOrNull() ?: return
         viewModelScope.launch {
             savedId = repository.save(config, savedId)
             val d = draft.value
@@ -198,4 +200,23 @@ class BuilderViewModel @AssistedInject constructor(
     }
 
     fun start(config: IntervalConfig) = session.start(config)
+
+    /** Switches km/miles for the whole app; the goal itself is kept in meters so it doesn't change. */
+    fun setUnit(unit: DistanceUnit) {
+        viewModelScope.launch { settingsRepository.setUnit(unit) }
+    }
 }
+
+/** Longest goal the builder accepts, in the user's unit. */
+const val MAX_GOAL = 500.0
+
+/** "3.5" stays "3.5", "5.00" becomes "5", "4.25" stays "4.25". */
+fun formatGoal(value: Double): String =
+    "%.2f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+
+/**
+ * Reads a typed distance such as "4.25" or "4,25" (comma decimals are common outside the US).
+ * Returns null for anything that isn't a positive number up to [MAX_GOAL].
+ */
+fun parseGoal(text: String): Double? =
+    text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0.0 && it <= MAX_GOAL && it.isFinite() }

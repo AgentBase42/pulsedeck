@@ -1,6 +1,17 @@
 package com.pulsedeck.app.ui.builder
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardType
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -158,7 +169,7 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
 
                 state.preview?.let { PlanCard(it, isDistance = draft.goalKind == GoalKind.DISTANCE) }
 
-                if (draft.goalKind == GoalKind.DISTANCE) DistanceSection(draft, unit, viewModel::edit)
+                if (draft.goalKind == GoalKind.DISTANCE) DistanceSection(draft, unit, viewModel::edit, viewModel::setUnit)
                 TimingSection(draft, unit, viewModel::edit, canAddMoves = state.isPro, onOpenPro = onOpenPro)
             }
         }
@@ -202,8 +213,18 @@ private fun PlanCard(preview: WorkoutPreview, isDistance: Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit) {
+private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit, setUnit: (DistanceUnit) -> Unit) {
     val shown = draft.goalMeters / unit.meters
+    var typing by remember { mutableStateOf(false) }
+    if (typing) {
+        CustomDistanceDialog(
+            meters = draft.goalMeters,
+            unit = unit,
+            onUnit = setUnit,
+            onSet = { meters -> edit { it.copy(goalMeters = meters) }; typing = false },
+            onDismiss = { typing = false },
+        )
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconButton(
@@ -218,7 +239,10 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
                 },
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 76.sp),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(PulseShapes.Tile)
+                    .clickable(onClickLabel = "Type a distance") { typing = true },
             )
             FilledTonalIconButton(
                 onClick = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, +0.1)) } },
@@ -226,7 +250,8 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
             ) { Icon(Icons.Filled.Add, contentDescription = "Longer goal") }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), modifier = Modifier.fillMaxWidth()) {
-            listOf(1.0, 3.0, 3.5, 5.0, 10.0, 21.1).forEach { preset ->
+            val presets = listOf(1.0, 3.0, 3.5, 5.0, 10.0, 21.1)
+            presets.forEach { preset ->
                 val meters = preset * unit.meters
                 FilterChip(
                     selected = (draft.goalMeters - meters) in -1.0..1.0,
@@ -234,6 +259,12 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
                     label = { Text(if (preset == 21.1) "Half" else "${preset.toString().removeSuffix(".0")} ${unit.label}") },
                 )
             }
+            FilterChip(
+                selected = presets.none { (draft.goalMeters - it * unit.meters) in -1.0..1.0 },
+                onClick = { typing = true },
+                label = { Text("Custom") },
+                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
         }
         if (draft.source == SourceKind.TREADMILL) {
             val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
@@ -383,9 +414,61 @@ internal fun stepSeconds(current: Int, direction: Int, min: Int = 0, max: Int = 
     return (current + direction * step).coerceIn(min, max)
 }
 
+/** Type any goal, in km or miles. Switching the unit here switches it for the whole app, like Settings does. */
+@Composable
+private fun CustomDistanceDialog(
+    meters: Double,
+    unit: DistanceUnit,
+    onUnit: (DistanceUnit) -> Unit,
+    onSet: (Double) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember { mutableStateOf(formatGoal(meters / unit.meters)) }
+    // Keep the typed number when the unit flips: "5" means 5 of whichever unit is picked.
+    val value = parseGoal(text)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Custom distance") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { new -> text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(6) },
+                    label = { Text("Distance") },
+                    suffix = { Text(unit.label) },
+                    singleLine = true,
+                    isError = text.isNotBlank() && value == null,
+                    supportingText = {
+                        if (text.isNotBlank() && value == null) Text("Enter a distance between 0.01 and ${MAX_GOAL.toInt()} ${unit.label}")
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { value?.let { onSet(it * unit.meters) } }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                ChoiceRow(
+                    options = listOf(DistanceUnit.KILOMETERS to "Kilometers", DistanceUnit.MILES to "Miles"),
+                    selected = unit,
+                    onSelect = onUnit,
+                )
+                Text(
+                    "This also sets km or miles for the whole app. You can change it any time in Settings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { value?.let { onSet(it * unit.meters) } }, enabled = value != null) { Text("Set distance") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
 private fun stepDistance(meters: Double, unit: DistanceUnit, delta: Double): Double {
     val shown = ((meters / unit.meters + delta) * 10).roundToInt() / 10.0
-    return shown.coerceIn(0.1, 500.0) * unit.meters
+    return shown.coerceIn(0.1, MAX_GOAL) * unit.meters
 }
 
 private fun stepSpeed(kmh: Double, unit: DistanceUnit, delta: Double): Double {
