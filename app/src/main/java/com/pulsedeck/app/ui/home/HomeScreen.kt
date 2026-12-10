@@ -176,7 +176,7 @@ private fun QuickTabataCard(onStart: () -> Unit) {
             .clip(PulseShapes.Card)
             // Lime light leaking in from the top right, as in design option 1.
             .background(Brush.radialGradient(listOf(PulseColors.LimeDeep, PulseColors.Surface), center = Offset(900f, 0f), radius = 900f))
-            .border(1.dp, Color(0xFF2F3A17), PulseShapes.Card)
+            .border(1.dp, PulseColors.LimeEdge, PulseShapes.Card)
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
