@@ -2,6 +2,8 @@
 
 **PulseDeck is a workout timer first.** Tabata, HIIT, circuits, EMOM: set your work, rest, rounds and sets, hit start, and PulseDeck counts you through it with beeps, vibration and voice cues.
 
+Decisions and the reasoning behind them: [docs/project-notes.md](docs/project-notes.md).
+
 It also works for running. Give a run/walk workout a distance goal and PulseDeck works out how many intervals you need to hit it.
 
 ## Features
