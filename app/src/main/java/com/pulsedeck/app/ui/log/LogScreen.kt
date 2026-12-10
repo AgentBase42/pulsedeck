@@ -5,7 +5,7 @@ import com.pulsedeck.app.ui.theme.FigureSize
 import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.ui.unit.Dp
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -95,10 +100,9 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item {
+            section {
                 ChoiceRow(
                     options = listOf(LogPeriod.WEEK to "Week", LogPeriod.MONTH to "Month", LogPeriod.YEAR to "Year"),
                     selected = s.window.period,
@@ -106,7 +110,7 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                     modifier = Modifier.widthIn(max = 640.dp),
                 )
             }
-            item {
+            section {
                 Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = viewModel::previous) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Earlier", tint = PulseColors.Ink)
@@ -128,7 +132,7 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                 }
             }
             if (s.historyLocked) {
-                item {
+                section {
                     Row(
                         Modifier
                             .widthIn(max = 640.dp)
@@ -148,10 +152,10 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                     }
                 }
             }
-            item { SummaryGrid(s.summary, s.unit, Modifier.widthIn(max = 640.dp)) }
-            item { MinutesChart(s.summary, Modifier.widthIn(max = 640.dp)) }
+            section { SummaryGrid(s.summary, s.unit, Modifier.widthIn(max = 640.dp)) }
+            section { MinutesChart(s.summary, Modifier.widthIn(max = 640.dp)) }
             if (s.entries.isEmpty()) {
-                item {
+                section {
                     Text(
                         "No workouts logged here yet. Finish a timer or tap Add workout to log one.",
                         color = PulseColors.InkSoft,
@@ -160,7 +164,7 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                     )
                 }
             } else {
-                item {
+                section {
                     Text(
                         "Workouts",
                         style = MaterialTheme.typography.titleMedium,
@@ -168,8 +172,19 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                         modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(top = 8.dp).semantics { heading() },
                     )
                 }
-                items(s.entries, key = { it.id }) { entry ->
-                    EntryRow(entry, s.unit, s.zone, onClick = { editingId = entry.id }, modifier = Modifier.widthIn(max = 640.dp))
+                // One grouped surface with hairlines, not a stack of separate cards.
+                itemsIndexed(s.entries, key = { _, e -> e.id }) { index, entry ->
+                    val last = s.entries.lastIndex
+                    val shape = when {
+                        last == 0 -> PulseShapes.Card
+                        index == 0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                        index == last -> RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+                        else -> RectangleShape
+                    }
+                    Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(shape).background(PulseColors.Surface)) {
+                        if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), thickness = Dp.Hairline, color = PulseColors.Border)
+                        EntryRow(entry, s.unit, s.zone, onClick = { editingId = entry.id })
+                    }
                 }
             }
         }
@@ -187,28 +202,42 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
     }
 }
 
-@Composable
-private fun SummaryGrid(summary: LogSummary, unit: DistanceUnit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Workouts", summary.workouts.toString(), Modifier.weight(1f), highlight = true)
-            Tile("Time", Format.duration(summary.totalMs), Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Distance", Format.distance(summary.distanceMeters, unit), Modifier.weight(1f))
-            Tile("Calories", if (summary.calories > 0) "${summary.calories}" else "0", Modifier.weight(1f))
-        }
-        summary.avgEffort?.let {
-            Text("Average effort %.1f / 10".format(it), color = PulseColors.InkSoft, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
+/**
+ * A list section with a fixed gap below it. The column itself has no spacing so the grouped
+ * entry rows can sit flush against each other.
+ */
+private fun LazyListScope.section(content: @Composable () -> Unit) = item {
+    Box(Modifier.padding(bottom = 12.dp)) { content() }
 }
 
+/**
+ * One hero number (workouts in the period) with the rest as a single line underneath, rather than a
+ * grid of equal stat tiles that all compete for attention.
+ */
 @Composable
-private fun Tile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
-    Column(modifier.background(PulseColors.Surface, PulseShapes.Tile).padding(14.dp)) {
-        Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
-        Text(value, color = if (highlight) PulseColors.Lime else PulseColors.Ink, style = FigureStyle.copy(fontSize = FigureSize.Tile), maxLines = 1)
+private fun SummaryGrid(summary: LogSummary, unit: DistanceUnit, modifier: Modifier = Modifier) {
+    val secondary = buildList {
+        add(Format.duration(summary.totalMs))
+        if (summary.distanceMeters > 0) add(Format.distance(summary.distanceMeters, unit))
+        if (summary.calories > 0) add("${summary.calories} kcal")
+        summary.avgEffort?.let { add("effort %.1f".format(it)) }
+    }.joinToString(" · ")
+    Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                summary.workouts.toString(),
+                color = PulseColors.Lime,
+                style = FigureStyle.copy(fontSize = FigureSize.Hero),
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                if (summary.workouts == 1) "  workout" else "  workouts",
+                color = PulseColors.Ink,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+        Text(secondary, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -281,9 +310,8 @@ private fun EntryRow(entry: WorkoutLogEntity, unit: DistanceUnit, zone: ZoneId, 
     Row(
         modifier
             .fillMaxWidth()
-            .background(PulseColors.Surface, PulseShapes.Tile)
             .clickable(onClickLabel = "Edit", onClick = onClick)
-            .padding(14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
