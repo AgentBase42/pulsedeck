@@ -1,0 +1,342 @@
+package com.pulsedeck.app.ui.builder
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pulsedeck.app.ui.WorkoutPreview
+import com.pulsedeck.app.ui.components.ChoiceRow
+import com.pulsedeck.app.ui.components.SegmentStrip
+import com.pulsedeck.app.ui.components.StepperRow
+import com.pulsedeck.app.ui.components.rememberStartGate
+import com.pulsedeck.app.ui.theme.PulseColors
+import com.pulsedeck.core.timer.DistanceUnit
+import com.pulsedeck.core.timer.Format
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStarted: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val draft = state.draft
+    val unit = state.settings.unit
+    val gate = rememberStartGate {
+        viewModel.save { config ->
+            viewModel.start(config)
+            onWorkoutStarted()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (state.isNew) "New workout" else "Edit workout") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                },
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp) {
+                Row(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { viewModel.save { onBack() } },
+                        enabled = state.preview != null,
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text("Save") }
+                    Button(
+                        onClick = { gate(draft.goalKind == GoalKind.DISTANCE && draft.source == SourceKind.GPS) },
+                        enabled = state.preview != null,
+                        modifier = Modifier.weight(2f).height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) { Text("Save and start", fontWeight = FontWeight.ExtraBold) }
+                }
+            }
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Keeps the form a readable width on tablets instead of stretching edge to edge.
+            Column(Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                OutlinedTextField(
+                    value = draft.name,
+                    onValueChange = { v -> viewModel.edit { it.copy(name = v.take(40)) } },
+                    label = { Text("Name") },
+                    placeholder = { Text("Optional") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                ChoiceRow(
+                    options = listOf(GoalKind.DISTANCE to "Distance goal", GoalKind.ROUNDS to "Rounds"),
+                    selected = draft.goalKind,
+                    onSelect = { k -> viewModel.edit { it.copy(goalKind = k) } },
+                )
+
+                state.preview?.let { PlanCard(it, isDistance = draft.goalKind == GoalKind.DISTANCE) }
+
+                if (draft.goalKind == GoalKind.DISTANCE) DistanceSection(draft, unit, viewModel::edit)
+                TimingSection(draft, unit, viewModel::edit)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(preview: WorkoutPreview, isDistance: Boolean) {
+    Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (preview.isEstimate) "Your plan (estimate)" else "Your plan", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SegmentStrip(preview.segments, height = 36.dp, description = preview.planLine ?: preview.summary)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isDistance) Stat(preview.headline, "goal", Modifier.weight(1f))
+                Stat(
+                    preview.rounds.toString() + (preview.finalMs?.let { " + " + Format.duration(it) } ?: ""),
+                    if (preview.finalMs != null) "rounds + last" else "rounds",
+                    Modifier.weight(1f),
+                )
+                Stat(Format.duration(preview.totalMs), "total", Modifier.weight(1f))
+            }
+            preview.planLine?.let {
+                Text(
+                    if (preview.isEstimate) {
+                        "Outdoors, PulseDeck tracks your real distance and adds or drops rounds as you go. This estimate uses your usual treadmill speeds."
+                    } else {
+                        "$it. The striped block is the shortened last interval that lands you exactly on the goal."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit) {
+    val shown = draft.goalMeters / unit.meters
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Distance", style = MaterialTheme.typography.titleMedium)
+        StepperRow(
+            label = "Goal",
+            value = "%.1f %s".format(shown, unit.label),
+            onMinus = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, -0.1)) } },
+            onPlus = { edit { it.copy(goalMeters = stepDistance(it.goalMeters, unit, +0.1)) } },
+            minusEnabled = shown > 0.15,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1.0, 3.0, 3.5, 5.0, 10.0, 21.1).forEach { preset ->
+                val meters = preset * unit.meters
+                FilterChip(
+                    selected = (draft.goalMeters - meters) in -1.0..1.0,
+                    onClick = { edit { it.copy(goalMeters = meters) } },
+                    label = { Text(if (preset == 21.1) "Half" else "${preset.toString().removeSuffix(".0")} ${unit.label}") },
+                )
+            }
+        }
+        ChoiceRow(
+            options = listOf(SourceKind.TREADMILL to "Treadmill", SourceKind.GPS to "Outdoor GPS"),
+            selected = draft.source,
+            onSelect = { s -> edit { it.copy(source = s) } },
+        )
+        if (draft.source == SourceKind.TREADMILL) {
+            val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
+            StepperRow(
+                label = "Run speed",
+                value = "%.1f %s".format(draft.runKmh / unit.meters * 1_000, speedUnit),
+                onMinus = { edit { it.copy(runKmh = stepSpeed(it.runKmh, unit, -0.1)) } },
+                onPlus = { edit { it.copy(runKmh = stepSpeed(it.runKmh, unit, +0.1)) } },
+                swatch = PulseColors.Work,
+                minusEnabled = draft.runKmh > 1.0,
+            )
+            StepperRow(
+                label = "Walk speed",
+                value = "%.1f %s".format(draft.walkKmh / unit.meters * 1_000, speedUnit),
+                onMinus = { edit { it.copy(walkKmh = stepSpeed(it.walkKmh, unit, -0.1)) } },
+                onPlus = { edit { it.copy(walkKmh = stepSpeed(it.walkKmh, unit, +0.1)) } },
+                swatch = PulseColors.Rest,
+                minusEnabled = draft.walkKmh > 0.05,
+            )
+            Text(
+                "Use the speeds shown on your treadmill. PulseDeck uses them to count distance.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimingSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> Draft) -> Unit) {
+    val distance = draft.goalKind == GoalKind.DISTANCE
+    val treadmill = distance && draft.source == SourceKind.TREADMILL
+    val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
+    Column {
+        Text("Start", style = MaterialTheme.typography.titleMedium)
+        StepperRow(
+            "Get ready", Format.duration(draft.prepareSec * 1_000L),
+            onMinus = { edit { it.copy(prepareSec = stepSeconds(it.prepareSec, -1)) } },
+            onPlus = { edit { it.copy(prepareSec = stepSeconds(it.prepareSec, +1)) } },
+            minusEnabled = draft.prepareSec > 0,
+        )
+        StepperRow(
+            "Warm-up", Format.duration(draft.warmupSec * 1_000L),
+            onMinus = { edit { it.copy(warmupSec = stepSeconds(it.warmupSec, -1)) } },
+            onPlus = { edit { it.copy(warmupSec = stepSeconds(it.warmupSec, +1)) } },
+            swatch = PulseColors.RestPale,
+            minusEnabled = draft.warmupSec > 0,
+        )
+        if (treadmill && draft.warmupSec > 0) {
+            StepperRow(
+                "Warm-up speed", "%.1f %s".format(draft.warmupKmh / unit.meters * 1_000, speedUnit),
+                onMinus = { edit { it.copy(warmupKmh = stepSpeed(it.warmupKmh, unit, -0.1)) } },
+                onPlus = { edit { it.copy(warmupKmh = stepSpeed(it.warmupKmh, unit, +0.1)) } },
+                minusEnabled = draft.warmupKmh > 0.05,
+            )
+        }
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text("Intervals", style = MaterialTheme.typography.titleMedium)
+        StepperRow(
+            if (distance) "Run" else "Work", Format.duration(draft.workSec * 1_000L),
+            onMinus = { edit { it.copy(workSec = stepSeconds(it.workSec, -1, min = 5)) } },
+            onPlus = { edit { it.copy(workSec = stepSeconds(it.workSec, +1)) } },
+            swatch = PulseColors.Work,
+            minusEnabled = draft.workSec > 5,
+        )
+        StepperRow(
+            if (distance) "Walk" else "Rest", Format.duration(draft.restSec * 1_000L),
+            onMinus = { edit { it.copy(restSec = stepSeconds(it.restSec, -1)) } },
+            onPlus = { edit { it.copy(restSec = stepSeconds(it.restSec, +1)) } },
+            swatch = PulseColors.Rest,
+            minusEnabled = draft.restSec > 0,
+        )
+        if (!distance) {
+            StepperRow(
+                "Rounds", draft.rounds.toString(),
+                onMinus = { edit { it.copy(rounds = (it.rounds - 1).coerceAtLeast(1)) } },
+                onPlus = { edit { it.copy(rounds = (it.rounds + 1).coerceAtMost(99)) } },
+                minusEnabled = draft.rounds > 1,
+            )
+            StepperRow(
+                "Sets", draft.sets.toString(),
+                onMinus = { edit { it.copy(sets = (it.sets - 1).coerceAtLeast(1)) } },
+                onPlus = { edit { it.copy(sets = (it.sets + 1).coerceAtMost(20)) } },
+                minusEnabled = draft.sets > 1,
+            )
+            if (draft.sets > 1) {
+                StepperRow(
+                    "Rest between sets", Format.duration(draft.setRestSec * 1_000L),
+                    onMinus = { edit { it.copy(setRestSec = stepSeconds(it.setRestSec, -1)) } },
+                    onPlus = { edit { it.copy(setRestSec = stepSeconds(it.setRestSec, +1)) } },
+                    minusEnabled = draft.setRestSec > 0,
+                )
+            }
+        }
+
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Text("Finish", style = MaterialTheme.typography.titleMedium)
+        StepperRow(
+            "Cool-down", Format.duration(draft.cooldownSec * 1_000L),
+            onMinus = { edit { it.copy(cooldownSec = stepSeconds(it.cooldownSec, -1)) } },
+            onPlus = { edit { it.copy(cooldownSec = stepSeconds(it.cooldownSec, +1)) } },
+            swatch = PulseColors.RestPale,
+            minusEnabled = draft.cooldownSec > 0,
+        )
+        if (treadmill && draft.cooldownSec > 0) {
+            StepperRow(
+                "Cool-down speed", "%.1f %s".format(draft.cooldownKmh / unit.meters * 1_000, speedUnit),
+                onMinus = { edit { it.copy(cooldownKmh = stepSpeed(it.cooldownKmh, unit, -0.1)) } },
+                onPlus = { edit { it.copy(cooldownKmh = stepSpeed(it.cooldownKmh, unit, +0.1)) } },
+                minusEnabled = draft.cooldownKmh > 0.05,
+            )
+        }
+        if (distance) {
+            Text(
+                "The warm-up counts toward your distance. The cool-down starts once you reach the goal.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Finer steps for short durations, coarser for long ones, so every value is a few taps away. */
+internal fun stepSeconds(current: Int, direction: Int, min: Int = 0, max: Int = 3 * 3_600): Int {
+    val step = when {
+        direction > 0 && current < 60 || direction < 0 && current <= 60 -> 5
+        direction > 0 && current < 300 || direction < 0 && current <= 300 -> 15
+        else -> 30
+    }
+    return (current + direction * step).coerceIn(min, max)
+}
+
+private fun stepDistance(meters: Double, unit: DistanceUnit, delta: Double): Double {
+    val shown = ((meters / unit.meters + delta) * 10).roundToInt() / 10.0
+    return shown.coerceIn(0.1, 500.0) * unit.meters
+}
+
+private fun stepSpeed(kmh: Double, unit: DistanceUnit, delta: Double): Double {
+    val factor = unit.meters / 1_000
+    val shown = ((kmh / factor + delta) * 10).roundToInt() / 10.0
+    return shown.coerceIn(0.0, 40.0) * factor
+}

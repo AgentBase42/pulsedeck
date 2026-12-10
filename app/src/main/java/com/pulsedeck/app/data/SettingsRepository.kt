@@ -1,0 +1,60 @@
+package com.pulsedeck.app.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.pulsedeck.core.timer.DistanceUnit
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+data class UserSettings(
+    val unit: DistanceUnit = DistanceUnit.KILOMETERS,
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
+    val voice: Boolean = true,
+    /** Last treadmill speeds used, so a new treadmill workout starts with the user's numbers. */
+    val lastRunSpeedKmh: Double = 9.5,
+    val lastWalkSpeedKmh: Double = 5.0,
+)
+
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
+@Singleton
+class SettingsRepository @Inject constructor(@ApplicationContext private val context: Context) {
+
+    private object Keys {
+        val unit = stringPreferencesKey("unit")
+        val sound = booleanPreferencesKey("sound")
+        val vibration = booleanPreferencesKey("vibration")
+        val voice = booleanPreferencesKey("voice")
+        val runSpeed = doublePreferencesKey("last_run_speed_kmh")
+        val walkSpeed = doublePreferencesKey("last_walk_speed_kmh")
+    }
+
+    val settings: Flow<UserSettings> = context.dataStore.data.map { it.toSettings() }
+
+    suspend fun setUnit(unit: DistanceUnit) = context.dataStore.edit { it[Keys.unit] = unit.name }
+    suspend fun setSound(on: Boolean) = context.dataStore.edit { it[Keys.sound] = on }
+    suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[Keys.vibration] = on }
+    suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
+    suspend fun setTreadmillSpeeds(runKmh: Double, walkKmh: Double) = context.dataStore.edit {
+        it[Keys.runSpeed] = runKmh
+        it[Keys.walkSpeed] = walkKmh
+    }
+
+    private fun Preferences.toSettings() = UserSettings(
+        unit = this[Keys.unit]?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() } ?: DistanceUnit.KILOMETERS,
+        sound = this[Keys.sound] ?: true,
+        vibration = this[Keys.vibration] ?: true,
+        voice = this[Keys.voice] ?: true,
+        lastRunSpeedKmh = this[Keys.runSpeed] ?: 9.5,
+        lastWalkSpeedKmh = this[Keys.walkSpeed] ?: 5.0,
+    )
+}
