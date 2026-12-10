@@ -1,0 +1,38 @@
+{
+  "tool": "mobile-design-review",
+  "version": 1,
+  "date": "2026-12-10",
+  "mode": "static-only, fix mode",
+  "before": { "designScore": "B", "designMean": 3.55, "slopScore": "A-", "slopMean": 3.65 },
+  "designScore": "A",
+  "slopScore": "A",
+  "categories": {
+    "navigation": "A", "anatomy": "A", "typography": "A", "color": "A", "surfaces": "A",
+    "states": "A", "interaction": "A", "forms": "A", "performance": "A", "copy": "A"
+  },
+  "findings": [
+    { "id": "FINDING-001", "impact": "medium", "category": "surfaces", "tell": 8, "summary": "Log summary was four equal stat tiles", "status": "fixed" },
+    { "id": "FINDING-002", "impact": "medium", "category": "surfaces", "tell": 3, "summary": "Every log entry was its own card", "status": "fixed" },
+    { "id": "FINDING-003", "impact": "high", "category": "interaction", "tell": 1, "summary": "Watch controls were unlabeled text glyphs", "status": "fixed" },
+    { "id": "FINDING-004", "impact": "medium", "category": "color", "tell": 1, "summary": "Text glyphs used as icons on phone", "status": "fixed" },
+    { "id": "FINDING-005", "impact": "medium", "category": "surfaces", "tell": 11, "summary": "Twelve different corner radii", "status": "fixed" },
+    { "id": "FINDING-006", "impact": "medium", "category": "typography", "summary": "Per-screen font size literals", "status": "fixed" },
+    { "id": "FINDING-007", "impact": "medium", "category": "anatomy", "tell": 19, "summary": "40dp preset start button", "status": "fixed" },
+    { "id": "FINDING-008", "impact": "medium", "category": "interaction", "summary": "Cold system permission prompts", "status": "fixed" },
+    { "id": "FINDING-009", "impact": "polish", "category": "copy", "tell": 33, "summary": "En-dashes in visible strings", "status": "fixed" },
+    { "id": "FINDING-010", "impact": "polish", "category": "color", "tell": 6, "summary": "Inline hex colour on home card border", "status": "fixed" },
+    { "id": "FINDING-011", "impact": "polish", "category": "copy", "summary": "Exclamation voice in purchase messages", "status": "fixed" },
+    { "id": "FINDING-012", "impact": "polish", "category": "states", "summary": "Log shows an empty frame for the first local DB read", "status": "open" },
+    { "id": "FINDING-013", "impact": "polish", "category": "surfaces", "summary": "Weekly goal card adds one more card to the home stack", "status": "open" },
+    { "id": "FINDING-014", "impact": "polish", "category": "navigation", "summary": "No MOBILE-DESIGN.md commitments file", "status": "fixed" }
+  ],
+  "unverified": [
+    "no emulator or device reachable: everything below is unverified on screen",
+    "keyboard behaviour in the builder and log entry sheet",
+    "1.3x and 2x font scale",
+    "edge-to-edge insets on gesture and 3-button navigation",
+    "TalkBack reading order",
+    "scroll performance of the log on a large history",
+    "Wear OS round-screen clipping"
+  ]
+}
