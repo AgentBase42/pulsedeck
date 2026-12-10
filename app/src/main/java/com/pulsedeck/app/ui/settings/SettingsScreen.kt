@@ -4,7 +4,23 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.PermissionController
+import com.pulsedeck.app.health.HealthSync
+import com.pulsedeck.app.health.HeartRateMonitor
+import com.pulsedeck.app.health.StrapDevice
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -33,6 +49,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.BuildConfig
+import com.pulsedeck.app.PrivacyPolicyActivity
 import com.pulsedeck.app.data.BackupManager
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
@@ -55,6 +72,8 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val backup: BackupManager,
+    val health: HealthSync,
+    val strap: HeartRateMonitor,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     /** Result of the last backup action, shown under the buttons. */
@@ -97,6 +116,13 @@ class SettingsViewModel @Inject constructor(
     }
     fun setVibration(on: Boolean) {
         viewModelScope.launch { repository.setVibration(on) }
+    }
+    fun setHealthConnect(on: Boolean) {
+        viewModelScope.launch { repository.setHealthConnect(on) }
+    }
+    fun chooseStrap(device: StrapDevice?) {
+        strap.stopScan()
+        viewModelScope.launch { repository.setStrap(device?.address ?: "", device?.name ?: "") }
     }
     fun setDuckMusic(on: Boolean) {
         viewModelScope.launch { repository.setDuckMusic(on) }
@@ -169,12 +195,18 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 viewModel::setDuckMusic,
             )
 
+            ConnectionsSection(settings, viewModel)
             DataSection(viewModel)
 
             Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
             ListItem(
                 headlineContent = { Text("PulseDeck by Wise Wallet Wares") },
                 supportingContent = { Text("Workout timer · version ${BuildConfig.VERSION_NAME}") },
+            )
+            val context = LocalContext.current
+            ListItem(
+                headlineContent = { Text("Privacy policy") },
+                modifier = Modifier.clickable { context.startActivity(Intent(context, PrivacyPolicyActivity::class.java)) },
             )
         }
     }
@@ -225,4 +257,89 @@ private fun DataSection(viewModel: SettingsViewModel) {
         modifier = Modifier.clickable { exportCsv.launch("pulsedeck-log-$today.csv") },
     )
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+}
+
+@Composable
+private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    var note by remember { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
+
+    val healthPermissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        val ok = granted.containsAll(viewModel.health.permissions)
+        viewModel.setHealthConnect(ok)
+        note = if (ok) null else "Health Connect permissions weren't granted, so syncing stays off."
+    }
+    val bluetoothPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.all { it }) picking = true else note = "PulseDeck needs Bluetooth permission to find your strap."
+    }
+
+    Text("Connections", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+    ListItem(
+        headlineContent = { Text("Sync to Health Connect") },
+        supportingContent = { Text("Send workouts to Google Fit, Samsung Health and others, and pull in heart rate from your watch") },
+        trailingContent = { Switch(checked = settings.healthConnect, onCheckedChange = null) },
+        modifier = Modifier.toggleable(value = settings.healthConnect, role = Role.Switch) { on ->
+            when {
+                !on -> viewModel.setHealthConnect(false)
+                !viewModel.health.isAvailable -> {
+                    note = "Health Connect isn't on this phone yet. Install it from the Play Store, then try again."
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+                else -> healthPermissions.launch(viewModel.health.permissions)
+            }
+        },
+    )
+    ListItem(
+        headlineContent = { Text("Heart rate strap") },
+        supportingContent = {
+            Text(if (settings.strapName.isBlank()) "Not set up. Works with Polar, Garmin, Wahoo and other Bluetooth straps" else "${settings.strapName} · connects when a workout starts")
+        },
+        modifier = Modifier.clickable {
+            if (viewModel.strap.hasPermission) picking = true
+            else bluetoothPermissions.launch(HeartRateMonitor.requiredPermissions)
+        },
+    )
+    note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+
+    if (picking) StrapPicker(viewModel, hasStrap = settings.strapAddress.isNotBlank(), onDone = { picking = false })
+}
+
+@Composable
+private fun StrapPicker(viewModel: SettingsViewModel, hasStrap: Boolean, onDone: () -> Unit) {
+    val found by viewModel.strap.found.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) {
+        viewModel.strap.startScan()
+        onDispose { viewModel.strap.stopScan() }
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Pick your strap") },
+        text = {
+            Column {
+                when {
+                    !viewModel.strap.isBluetoothOn -> Text("Turn on Bluetooth, then open this again.")
+                    found.isEmpty() -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("  Wear your strap so it wakes up…")
+                    }
+                }
+                found.forEach { device ->
+                    ListItem(
+                        headlineContent = { Text(device.name) },
+                        modifier = Modifier.clickable { viewModel.chooseStrap(device); onDone() },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text("Close") } },
+        dismissButton = {
+            if (hasStrap) TextButton(onClick = { viewModel.chooseStrap(null); onDone() }) { Text("Forget strap") }
+        },
+    )
 }

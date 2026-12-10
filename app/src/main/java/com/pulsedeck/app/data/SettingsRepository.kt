@@ -31,6 +31,11 @@ data class UserSettings(
     /** Lower other apps' music while a voice cue plays. Off by default. */
     val duckMusic: Boolean = false,
     val workoutStyle: WorkoutStyle = WorkoutStyle.RING,
+    /** Write finished workouts to Health Connect. */
+    val healthConnect: Boolean = false,
+    /** Bluetooth address and name of the user's heart rate strap; blank when none is set up. */
+    val strapAddress: String = "",
+    val strapName: String = "",
     /** Workouts per week to aim for; 0 turns the goal and streak off. */
     val weeklyGoal: Int = 3,
     /** Last treadmill speeds used, so a new treadmill workout starts with the user's numbers. */
@@ -51,6 +56,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val duckMusic = booleanPreferencesKey("duck_music")
         val workoutStyle = stringPreferencesKey("workout_style")
         val weeklyGoal = intPreferencesKey("weekly_goal")
+        val healthConnect = booleanPreferencesKey("health_connect")
+        val strapAddress = stringPreferencesKey("strap_address")
+        val strapName = stringPreferencesKey("strap_name")
         val runSpeed = doublePreferencesKey("last_run_speed_kmh")
         val walkSpeed = doublePreferencesKey("last_walk_speed_kmh")
     }
@@ -63,6 +71,11 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun setVoice(on: Boolean) = context.dataStore.edit { it[Keys.voice] = on }
     suspend fun setWorkoutStyle(style: WorkoutStyle) = context.dataStore.edit { it[Keys.workoutStyle] = style.name }
     suspend fun setDuckMusic(on: Boolean) = context.dataStore.edit { it[Keys.duckMusic] = on }
+    suspend fun setHealthConnect(on: Boolean) = context.dataStore.edit { it[Keys.healthConnect] = on }
+    suspend fun setStrap(address: String, name: String) = context.dataStore.edit {
+        it[Keys.strapAddress] = address
+        it[Keys.strapName] = name
+    }
     suspend fun setWeeklyGoal(goal: Int) = context.dataStore.edit { it[Keys.weeklyGoal] = goal.coerceIn(0, 14) }
     suspend fun setTreadmillSpeeds(runKmh: Double, walkKmh: Double) = context.dataStore.edit {
         it[Keys.runSpeed] = runKmh
@@ -77,6 +90,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         duckMusic = this[Keys.duckMusic] ?: false,
         workoutStyle = this[Keys.workoutStyle]?.let { runCatching { WorkoutStyle.valueOf(it) }.getOrNull() } ?: WorkoutStyle.RING,
         weeklyGoal = this[Keys.weeklyGoal] ?: 3,
+        healthConnect = this[Keys.healthConnect] ?: false,
+        strapAddress = this[Keys.strapAddress] ?: "",
+        strapName = this[Keys.strapName] ?: "",
         lastRunSpeedKmh = this[Keys.runSpeed] ?: 9.5,
         lastWalkSpeedKmh = this[Keys.walkSpeed] ?: 5.0,
     )

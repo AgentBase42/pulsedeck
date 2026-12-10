@@ -208,7 +208,8 @@ internal fun phaseSubline(state: SessionState, unit: DistanceUnit): String {
     val segment = s.segment ?: return ""
     val treadmill = (state.config.goal as? Goal.Distance)?.source as? DistanceSource.Treadmill
     val next = s.next
-    return when {
+    val heart = state.heartRate?.let { "♥ $it · " } ?: ""
+    return heart + when {
         treadmill != null && segment.type != PhaseType.PREPARE -> {
             val speed = treadmill.speedFor(segment.type) * 1_000 / unit.meters
             "%.1f %s".format(speed, if (unit == DistanceUnit.MILES) "mph" else "km/h") +

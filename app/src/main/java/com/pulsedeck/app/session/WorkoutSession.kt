@@ -10,6 +10,8 @@ import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutLogEntity
 import com.pulsedeck.app.data.WorkoutLogRepository
+import com.pulsedeck.app.health.HealthSync
+import com.pulsedeck.app.health.HeartRateMonitor
 import com.pulsedeck.app.di.ApplicationScope
 import com.pulsedeck.core.timer.DistanceSource
 import com.pulsedeck.core.timer.Goal
@@ -42,6 +44,8 @@ data class SessionState(
     val waitingForGps: Boolean,
     /** Row in the workout log, set once a finished workout has been saved there. */
     val logEntryId: Long? = null,
+    /** Live reading from a connected strap, or null. */
+    val heartRate: Int? = null,
 )
 
 /**
@@ -56,6 +60,8 @@ class WorkoutSession @Inject constructor(
     private val cues: CuePlayer,
     private val gps: GpsDistanceTracker,
     private val log: WorkoutLogRepository,
+    private val heartRate: HeartRateMonitor,
+    private val health: HealthSync,
     settingsRepository: SettingsRepository,
 ) {
     // Every engine call runs on this single lane, so the engine needs no locking.
@@ -73,6 +79,10 @@ class WorkoutSession @Inject constructor(
     private var gpsJob: Job? = null
     @Volatile private var gpsMeters: Double? = null
     private var logEntryId: Long? = null
+    private var hrJob: Job? = null
+    // Running sum rather than a sample list: a long workout at 1 Hz would otherwise grow without bound.
+    private var hrSum = 0L
+    private var hrCount = 0
 
     val hasActiveWorkout: Boolean
         get() = _state.value?.snapshot?.status.let { it == TimerStatus.RUNNING || it == TimerStatus.PAUSED }
@@ -90,6 +100,20 @@ class WorkoutSession @Inject constructor(
             if (usesGps) {
                 gpsMeters = null
                 gpsJob = scope.launch { gps.distanceMeters().collect { gpsMeters = it } }
+            }
+
+            hrSum = 0
+            hrCount = 0
+            settings.value.strapAddress.takeIf { it.isNotBlank() }?.let { address ->
+                heartRate.connect(address)
+                hrJob = scope.launch(lane) {
+                    heartRate.bpm.collect { bpm ->
+                        if (bpm != null && engine?.status == TimerStatus.RUNNING) {
+                            hrSum += bpm
+                            hrCount++
+                        }
+                    }
+                }
             }
 
             handle(newEngine.start(now()))
@@ -143,6 +167,9 @@ class WorkoutSession @Inject constructor(
     private fun stopInternal() {
         ticker?.cancel()
         gpsJob?.cancel()
+        hrJob?.cancel()
+        hrJob = null
+        heartRate.disconnect()
         ticker = null
         gpsJob = null
         engine = null
@@ -163,6 +190,7 @@ class WorkoutSession @Inject constructor(
             snapshot = e.snapshot(now()),
             waitingForGps = usesGps && gpsMeters == null,
             logEntryId = logEntryId,
+            heartRate = heartRate.bpm.value,
         )
     }
 
@@ -194,6 +222,16 @@ class WorkoutSession @Inject constructor(
         scope.launch(lane) {
             val id = logEntryId ?: return@launch
             log.get(id)?.let { log.save(change(it)) }
+            syncToHealth(id)
+        }
+    }
+
+    /** Pushes the entry to Health Connect and fills in heart rate from a watch if we had none. */
+    private fun syncToHealth(id: Long) {
+        scope.launch {
+            val entry = log.get(id) ?: return@launch
+            val hcHeartRate = health.sync(entry)
+            if (entry.avgHeartRate == null && hcHeartRate != null) log.save(entry.copy(avgHeartRate = hcHeartRate))
         }
     }
 
@@ -213,9 +251,11 @@ class WorkoutSession @Inject constructor(
             durationMs = snap.elapsedMs,
             distanceMeters = snap.distanceMeters,
             rounds = snap.segments.maxOfOrNull { it.round } ?: 0,
+            avgHeartRate = if (hrCount > 0) (hrSum / hrCount).toInt() else null,
         )
         scope.launch(lane) {
             val id = log.save(entry)
+            syncToHealth(id)
             // Only attach the id if this is still the same workout on screen.
             if (engine === e) {
                 logEntryId = id

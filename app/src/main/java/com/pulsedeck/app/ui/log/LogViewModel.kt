@@ -9,6 +9,7 @@ import com.pulsedeck.app.data.LogWindow
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.WorkoutLogEntity
 import com.pulsedeck.app.data.WorkoutLogRepository
+import com.pulsedeck.app.health.HealthSync
 import com.pulsedeck.core.timer.DistanceUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -39,6 +40,7 @@ data class LogUiState(
 @HiltViewModel
 class LogViewModel @Inject constructor(
     private val repository: WorkoutLogRepository,
+    private val health: HealthSync,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -74,10 +76,16 @@ class LogViewModel @Inject constructor(
     fun next() = window.update { it.shift(1) }
 
     fun save(entry: WorkoutLogEntity) {
-        viewModelScope.launch { repository.save(entry) }
+        viewModelScope.launch {
+            val id = repository.save(entry)
+            repository.get(id)?.let { health.sync(it) }
+        }
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch { repository.delete(id) }
+        viewModelScope.launch {
+            repository.delete(id)
+            health.delete(id)
+        }
     }
 }

@@ -25,6 +25,11 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Every finished workout is saved to the log automatically. Add calories, average heart rate, effort (1–10) and notes on the finish screen or later
 - The Log page shows your week, month or year: workouts, total time, distance, calories, average effort and a minutes-trained chart. You can add workouts you did without the timer, and edit or delete any entry
 
+**Health and heart rate**
+
+- Optional Health Connect sync: workouts, distance and calories go to Google Fit, Samsung Health and others, and heart rate from your watch comes back into the log
+- Bluetooth heart rate straps (any strap using the standard Heart Rate Service): live BPM on the workout screen and average heart rate saved to the log
+
 **Share and back up**
 
 - Share a 4:5 summary image (sized for TikTok, Instagram and Pinterest) from the finish screen or any log entry, branded "PulseDeck by Wise Wallet Wares"
@@ -70,6 +75,10 @@ Follows guidance from [android/skills](https://github.com/android/skills):
 ```
 
 Requires JDK 17+ and the Android SDK (compileSdk 37).
+
+## Privacy
+
+See [docs/privacy-policy.md](docs/privacy-policy.md). The same text is in the app under Settings, Privacy policy.
 
 ## Credits
 
