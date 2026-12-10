@@ -9,7 +9,7 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 **Workout timer (the core)**
 
 - Quick Tabata (20s / 10s × 8) in one tap
-- Custom workouts with a start phase (get ready and warm-up), work and rest intervals, rounds, sets with rest between sets, and a finish phase (cool-down)
+- Custom workouts (the default "Workout" type, picked ahead of Outdoor GPS and Treadmill) with a start phase (get ready and warm-up), work and rest intervals, rounds, sets with rest between sets, and a finish phase (cool-down)
 - Saved workouts, each drawn as a strip of work and rest blocks so you see the whole session at a glance
 - Runs with the screen off as a foreground service, with pause, skip and stop on the lock screen
 - Beeps, vibration and spoken cues, each switchable

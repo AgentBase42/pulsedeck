@@ -127,14 +127,27 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
                     modifier = Modifier.fillMaxWidth(),
                 )
 
+                // One picker for the workout type. Workout comes first: PulseDeck is a workout timer that can also run.
+                val mode = when {
+                    draft.goalKind == GoalKind.ROUNDS -> WorkoutMode.WORKOUT
+                    draft.source == SourceKind.GPS -> WorkoutMode.GPS
+                    else -> WorkoutMode.TREADMILL
+                }
                 ChoiceRow(
-                    options = listOf(GoalKind.ROUNDS to "Rounds", GoalKind.DISTANCE to "Distance goal (running)"),
-                    selected = draft.goalKind,
-                    onSelect = { k ->
+                    options = listOf(WorkoutMode.WORKOUT to "Workout", WorkoutMode.GPS to "Outdoor GPS", WorkoutMode.TREADMILL to "Treadmill"),
+                    selected = mode,
+                    onSelect = { m ->
                         viewModel.edit {
-                            // Switching an untouched 40/20 workout to running suggests a 3:00 run / 1:00 walk.
-                            if (k == GoalKind.DISTANCE && it.workSec == 40 && it.restSec == 20) it.copy(goalKind = k, workSec = 180, restSec = 60)
-                            else it.copy(goalKind = k)
+                            when (m) {
+                                WorkoutMode.WORKOUT -> it.copy(goalKind = GoalKind.ROUNDS)
+                                else -> {
+                                    val source = if (m == WorkoutMode.GPS) SourceKind.GPS else SourceKind.TREADMILL
+                                    // Switching an untouched 40/20 workout to running suggests a 3:00 run / 1:00 walk.
+                                    if (it.goalKind == GoalKind.ROUNDS && it.workSec == 40 && it.restSec == 20) {
+                                        it.copy(goalKind = GoalKind.DISTANCE, source = source, workSec = 180, restSec = 60)
+                                    } else it.copy(goalKind = GoalKind.DISTANCE, source = source)
+                                }
+                            }
                         }
                     },
                 )
@@ -218,11 +231,6 @@ private fun DistanceSection(draft: Draft, unit: DistanceUnit, edit: ((Draft) -> 
                 )
             }
         }
-        ChoiceRow(
-            options = listOf(SourceKind.TREADMILL to "Treadmill", SourceKind.GPS to "Outdoor GPS"),
-            selected = draft.source,
-            onSelect = { s -> edit { it.copy(source = s) } },
-        )
         if (draft.source == SourceKind.TREADMILL) {
             val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
             StepperRow(
@@ -365,3 +373,6 @@ private fun stepSpeed(kmh: Double, unit: DistanceUnit, delta: Double): Double {
     val shown = ((kmh / factor + delta) * 10).roundToInt() / 10.0
     return shown.coerceIn(0.0, 40.0) * factor
 }
+
+/** What the type picker shows; maps onto the draft's goal kind and distance source. */
+private enum class WorkoutMode { WORKOUT, GPS, TREADMILL }
