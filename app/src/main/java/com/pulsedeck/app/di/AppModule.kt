@@ -3,7 +3,9 @@ package com.pulsedeck.app.di
 import android.content.Context
 import androidx.room.Room
 import com.pulsedeck.app.data.PulseDeckDatabase
+import com.pulsedeck.app.data.MIGRATION_1_2
 import com.pulsedeck.app.data.WorkoutDao
+import com.pulsedeck.app.data.WorkoutLogDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,10 +28,15 @@ object AppModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): PulseDeckDatabase =
-        Room.databaseBuilder(context, PulseDeckDatabase::class.java, "pulsedeck.db").build()
+        Room.databaseBuilder(context, PulseDeckDatabase::class.java, "pulsedeck.db")
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun workoutDao(db: PulseDeckDatabase): WorkoutDao = db.workoutDao()
+
+    @Provides
+    fun workoutLogDao(db: PulseDeckDatabase): WorkoutLogDao = db.workoutLogDao()
 
     /** Outlives screens so a running workout survives navigation and configuration changes. */
     @Provides

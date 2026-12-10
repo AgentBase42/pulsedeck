@@ -5,8 +5,11 @@ import android.content.Intent
 import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.pulsedeck.app.data.LogKind
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
+import com.pulsedeck.app.data.WorkoutLogEntity
+import com.pulsedeck.app.data.WorkoutLogRepository
 import com.pulsedeck.app.di.ApplicationScope
 import com.pulsedeck.core.timer.DistanceSource
 import com.pulsedeck.core.timer.Goal
@@ -37,6 +40,8 @@ data class SessionState(
     val snapshot: TimerSnapshot,
     /** True for a GPS goal that has no location permission or no fix yet. */
     val waitingForGps: Boolean,
+    /** Row in the workout log, set once a finished workout has been saved there. */
+    val logEntryId: Long? = null,
 )
 
 /**
@@ -50,6 +55,7 @@ class WorkoutSession @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
     private val cues: CuePlayer,
     private val gps: GpsDistanceTracker,
+    private val log: WorkoutLogRepository,
     settingsRepository: SettingsRepository,
 ) {
     // Every engine call runs on this single lane, so the engine needs no locking.
@@ -66,6 +72,7 @@ class WorkoutSession @Inject constructor(
     private var ticker: Job? = null
     private var gpsJob: Job? = null
     @Volatile private var gpsMeters: Double? = null
+    private var logEntryId: Long? = null
 
     val hasActiveWorkout: Boolean
         get() = _state.value?.snapshot?.status.let { it == TimerStatus.RUNNING || it == TimerStatus.PAUSED }
@@ -140,6 +147,7 @@ class WorkoutSession @Inject constructor(
         gpsJob = null
         engine = null
         config = null
+        logEntryId = null
         _state.value = null
         cues.release()
         // A finished workout leaves its summary notification behind; clear it with the session.
@@ -154,6 +162,7 @@ class WorkoutSession @Inject constructor(
             config = c,
             snapshot = e.snapshot(now()),
             waitingForGps = usesGps && gpsMeters == null,
+            logEntryId = logEntryId,
         )
     }
 
@@ -168,8 +177,49 @@ class WorkoutSession @Inject constructor(
             when (event) {
                 is TimerEvent.Countdown -> cues.countdown(s, event.secondsLeft)
                 TimerEvent.GoalReached -> cues.announce(s, "Goal reached")
-                TimerEvent.Finished -> cues.announce(s, "Workout complete")
+                TimerEvent.Finished -> {
+                    cues.announce(s, "Workout complete")
+                    saveToLog(c)
+                }
                 is TimerEvent.SegmentStarted, is TimerEvent.RoundAdded -> Unit
+            }
+        }
+    }
+
+    /**
+     * Edits the finished workout's log entry. Runs in the application scope so the write survives the
+     * workout screen closing straight after.
+     */
+    fun updateLogEntry(change: (WorkoutLogEntity) -> WorkoutLogEntity) {
+        scope.launch(lane) {
+            val id = logEntryId ?: return@launch
+            log.get(id)?.let { log.save(change(it)) }
+        }
+    }
+
+    /** Every finished workout goes into the log; the finish screen can then add stats to it. */
+    private fun saveToLog(c: IntervalConfig) {
+        val e = engine ?: return
+        val snap = e.snapshot(now())
+        val source = (c.goal as? Goal.Distance)?.source
+        val entry = WorkoutLogEntity(
+            name = c.name,
+            kind = when (source) {
+                null -> LogKind.WORKOUT
+                DistanceSource.Gps -> LogKind.GPS
+                is DistanceSource.Treadmill -> LogKind.TREADMILL
+            }.name,
+            finishedAt = System.currentTimeMillis(),
+            durationMs = snap.elapsedMs,
+            distanceMeters = snap.distanceMeters,
+            rounds = snap.segments.maxOfOrNull { it.round } ?: 0,
+        )
+        scope.launch(lane) {
+            val id = log.save(entry)
+            // Only attach the id if this is still the same workout on screen.
+            if (engine === e) {
+                logEntryId = id
+                publish()
             }
         }
     }

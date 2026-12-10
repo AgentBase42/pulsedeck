@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -66,6 +67,7 @@ fun HomeScreen(
     onNewWorkout: () -> Unit,
     onEditWorkout: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenLog: () -> Unit,
     onWorkoutStarted: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -99,6 +101,7 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenLog) { Icon(Icons.Filled.BarChart, contentDescription = "Workout log") }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
                 },
                 scrollBehavior = scrollBehavior,

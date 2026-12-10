@@ -15,3 +15,6 @@ data object Workout : NavKey
 
 @Serializable
 data object Settings : NavKey
+
+@Serializable
+data object Log : NavKey

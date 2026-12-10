@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
 import com.pulsedeck.app.data.WorkoutStyle
+import com.pulsedeck.app.ui.log.StatsInput
 import com.pulsedeck.app.session.SessionState
 import com.pulsedeck.app.session.WorkoutSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +29,9 @@ class WorkoutViewModel @Inject constructor(
     fun togglePause() = session.togglePause()
     fun skip() = session.skip()
     fun stop() = session.stop()
+
+    /** Adds the user's stats to the log entry saved when the timer ended. */
+    fun saveStats(stats: StatsInput) = session.updateLogEntry { stats.applyTo(it) }
 
     /** Flips between Pulse Ring and Phase Flood mid-workout; the choice is saved for next time. */
     fun toggleStyle() {

@@ -15,6 +15,12 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 - Beeps, vibration and spoken cues, each switchable
 - Edge-to-edge, with two-pane layouts on tablets and foldables
 
+**Finish screen and workout log**
+
+- A congrats screen with confetti when the timer ends, showing your time, distance and rounds
+- Every finished workout is saved to the log automatically. Add calories, average heart rate, effort (1–10) and notes on the finish screen or later
+- The Log page shows your week, month or year: workouts, total time, distance, calories, average effort and a minutes-trained chart. You can add workouts you did without the timer, and edit or delete any entry
+
 **Two workout screens**
 
 - **Pulse Ring** (default): a dark, low-glare screen with a glowing countdown ring. Lime means work, blue means rest.

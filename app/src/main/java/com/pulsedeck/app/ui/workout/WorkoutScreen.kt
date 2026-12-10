@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,8 +27,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedIconButton
@@ -66,9 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pulsedeck.app.data.WorkoutStyle
 import com.pulsedeck.app.session.SessionState
 import com.pulsedeck.app.session.phaseLabel
-import com.pulsedeck.app.ui.components.SegmentStrip
 import com.pulsedeck.app.ui.theme.CountdownStyle
-import com.pulsedeck.app.ui.theme.FigureStyle
 import com.pulsedeck.app.ui.theme.PulseColors
 import com.pulsedeck.app.ui.theme.phaseColor
 import com.pulsedeck.core.timer.DistanceSource
@@ -92,7 +87,9 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
     }
     val current = state ?: return
 
-    if (settings.workoutStyle == WorkoutStyle.FLOOD && current.snapshot.status != TimerStatus.FINISHED) {
+    if (current.snapshot.status == TimerStatus.FINISHED) {
+        FinishScreen(current, settings.unit, onSaveStats = viewModel::saveStats, onDone = viewModel::stop)
+    } else if (settings.workoutStyle == WorkoutStyle.FLOOD) {
         PhaseFloodWorkout(
             current,
             settings.unit,
@@ -108,9 +105,7 @@ fun WorkoutScreen(onExit: () -> Unit, viewModel: WorkoutViewModel = hiltViewMode
             .safeDrawingPadding()
             .padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        if (current.snapshot.status == TimerStatus.FINISHED) {
-            FinishedSummary(current, settings.unit, onDone = { viewModel.stop() })
-        } else {
+        run {
             TopRow(current, onClose = { confirmStop = true }, onSwitchStyle = viewModel::toggleStyle)
             // adaptive skill: ring beside the details on wide windows (tablets, landscape, foldables).
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -252,14 +247,6 @@ private fun Details(state: SessionState, unit: DistanceUnit) {
     }
 }
 
-@Composable
-private fun Tile(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.background(PulseColors.Surface, RoundedCornerShape(16.dp)).padding(14.dp)) {
-        Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
-        Text(value, color = PulseColors.Ink, style = FigureStyle.copy(fontSize = 28.sp), maxLines = 1)
-    }
-}
-
 /** Stop · big Pause · Skip, as round buttons. */
 @Composable
 private fun Controls(state: SessionState, onSkip: () -> Unit, onTogglePause: () -> Unit, onStop: () -> Unit) {
@@ -293,29 +280,6 @@ private fun RoundButton(onClick: () -> Unit, size: Dp, description: String, icon
         border = BorderStroke(1.dp, PulseColors.BorderStrong),
         colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = PulseColors.Surface, contentColor = PulseColors.Ink),
     ) { icon() }
-}
-
-@Composable
-private fun ColumnScope.FinishedSummary(state: SessionState, unit: DistanceUnit, onDone: () -> Unit) {
-    val s = state.snapshot
-    Spacer(Modifier.weight(1f))
-    Text("Workout complete", color = PulseColors.Lime, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-    Text(state.config.name, color = PulseColors.Ink, style = MaterialTheme.typography.headlineMedium)
-    Spacer(Modifier.height(20.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Tile("Time", Format.duration(s.elapsedMs), Modifier.weight(1f))
-        s.distanceMeters?.let { Tile("Distance", Format.distance(it, unit), Modifier.weight(1f)) }
-        Tile("Rounds", s.segments.maxOfOrNull { it.round }?.toString() ?: "0", Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(16.dp))
-    SegmentStrip(s.segments, height = 22.dp, description = "Completed workout")
-    Spacer(Modifier.weight(1f))
-    Button(
-        onClick = onDone,
-        modifier = Modifier.fillMaxWidth().height(60.dp).padding(bottom = 4.dp),
-        shape = RoundedCornerShape(30.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
-    ) { Text("Done", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
 }
 
 /** Keeps the display awake for the whole workout. */
