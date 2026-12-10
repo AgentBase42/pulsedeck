@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.home
 
 import androidx.compose.foundation.background
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +49,7 @@ internal fun WeeklyGoalCard(weekly: WeeklyProgress, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(PulseShapes.Card)
             .background(PulseColors.Surface)
             .clickable(onClickLabel = "Open workout log", onClick = onClick)
             .padding(18.dp)
@@ -85,7 +86,7 @@ internal fun WeeklyGoalCard(weekly: WeeklyProgress, onClick: () -> Unit) {
                     Modifier
                         .weight(1f)
                         .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(PulseShapes.Pill)
                         .background(if (i < weekly.doneThisWeek) PulseColors.Lime else PulseColors.SurfaceHigh),
                 )
             }
@@ -116,7 +117,7 @@ private fun PresetCard(preset: Preset, onOpen: (String) -> Unit, onStart: (Inter
     Column(
         Modifier
             .width(176.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(PulseShapes.Card)
             .background(PulseColors.Surface)
             .clickable(onClickLabel = "Customize ${preset.config.name}") { onOpen(preset.id) }
             .padding(14.dp),

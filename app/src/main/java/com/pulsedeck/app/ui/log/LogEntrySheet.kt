@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.log
 
 import androidx.compose.foundation.layout.Arrangement
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,7 +139,7 @@ fun LogEntrySheet(
                 },
                 enabled = canSave,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(28.dp),
+                shape = PulseShapes.Pill,
                 colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
             ) { Text("Save", fontWeight = FontWeight.ExtraBold) }
             if (entry != null) {

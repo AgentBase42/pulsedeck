@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.builder
 
 import androidx.compose.foundation.background
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
@@ -97,13 +98,13 @@ fun BuilderScreen(viewModel: BuilderViewModel, onBack: () -> Unit, onWorkoutStar
                         onClick = { viewModel.save { onBack() } },
                         enabled = state.preview != null,
                         modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = PulseShapes.Tile,
                     ) { Text("Save") }
                     Button(
                         onClick = { gate(draft.goalKind == GoalKind.DISTANCE && draft.source == SourceKind.GPS) },
                         enabled = state.preview != null,
                         modifier = Modifier.weight(2f).height(52.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = PulseShapes.Tile,
                     ) { Text("Save and start", fontWeight = FontWeight.ExtraBold) }
                 }
             }
@@ -170,9 +171,9 @@ private fun PlanCard(preview: WorkoutPreview, isDistance: Boolean) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(PulseShapes.Card)
             .background(PulseColors.LimeWash)
-            .border(1.dp, PulseColors.LimeDeep, RoundedCornerShape(20.dp))
+            .border(1.dp, PulseColors.LimeDeep, PulseShapes.Card)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -418,7 +419,7 @@ private fun MovesSection(draft: Draft, edit: ((Draft) -> Draft) -> Unit, isPro: 
                 Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
-                    .background(PulseColors.Surface, RoundedCornerShape(14.dp))
+                    .background(PulseColors.Surface, PulseShapes.Tile)
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.components
 
 import androidx.compose.foundation.background
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -70,7 +71,7 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(PulseShapes.Card)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .selectableGroup()
             .padding(4.dp),
@@ -81,7 +82,7 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 Modifier
                     .weight(1f)
                     .height(44.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(PulseShapes.Card)
                     .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(value) }),
                 contentAlignment = Alignment.Center,

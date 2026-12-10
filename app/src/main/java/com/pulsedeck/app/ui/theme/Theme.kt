@@ -1,7 +1,9 @@
 package com.pulsedeck.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Typography
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -31,6 +33,8 @@ object PulseColors {
     val Blue = Color(0xFF3D8BFF)
     val BlueSoft = Color(0xFF8DB8FF)
     val Prepare = Color(0xFF8A919A)
+    /** Hairline around the Quick Tabata hero card. */
+    val LimeEdge = Color(0xFF2F3A17)
 }
 
 fun phaseColor(type: PhaseType): Color = when (type) {
@@ -119,6 +123,28 @@ val CountdownStyle = TextStyle(
 
 /** Big figures on cards: "20 / 10 × 8", "3.50 km", "24:57". */
 val FigureStyle = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, fontFeatureSettings = "tnum")
+
+/** Text on big pill buttons (Start, Done, Unlock Pro). */
+val ButtonLabelStyle = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+
+/** Phase name above the countdown ("WORK", "REST"). */
+val PhaseLabelStyle = TextStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 0.5.sp)
+
+/** Big figure sizes, so screens pick a role instead of a number. */
+object FigureSize {
+    val Tile = 28.sp
+    val Hero = 44.sp
+}
+
+/**
+ * Shape lock: one radius per role. Cards and grouped surfaces 20, tiles and inner rows 16,
+ * progress bars and buttons fully rounded.
+ */
+object PulseShapes {
+    val Card = RoundedCornerShape(20.dp)
+    val Tile = RoundedCornerShape(16.dp)
+    val Pill = RoundedCornerShape(percent = 50)
+}
 
 @Composable
 fun PulseDeckTheme(content: @Composable () -> Unit) {

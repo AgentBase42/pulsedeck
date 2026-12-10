@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.animateColorAsState
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -145,14 +146,14 @@ internal fun PhaseFloodWorkout(
             OutlinedButton(
                 onClick = onSkip,
                 modifier = Modifier.weight(1f).height(60.dp),
-                shape = RoundedCornerShape(30.dp),
+                shape = PulseShapes.Pill,
                 border = BorderStroke(2.dp, ink),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
             ) { Text("Skip", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
             Button(
                 onClick = onTogglePause,
                 modifier = Modifier.weight(1.4f).height(60.dp),
-                shape = RoundedCornerShape(30.dp),
+                shape = PulseShapes.Pill,
                 colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = background),
             ) { Text(if (paused) "Resume" else "Pause", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold) }
         }
@@ -169,8 +170,8 @@ private fun RoundBars(state: SessionState, ink: Color, modifier: Modifier = Modi
     val label = "Round $current of $total"
     if (total > MAX_ROUND_BARS) {
         val progress = (s.elapsedMs.toFloat() / s.plannedTotalMs.coerceAtLeast(1)).coerceIn(0f, 1f)
-        Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.3f)).semantics { contentDescription = label }) {
-            Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink))
+        Box(modifier.fillMaxWidth().height(6.dp).clip(PulseShapes.Pill).background(ink.copy(alpha = 0.3f)).semantics { contentDescription = label }) {
+            Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(PulseShapes.Pill).background(ink))
         }
         return
     }
@@ -182,7 +183,7 @@ private fun RoundBars(state: SessionState, ink: Color, modifier: Modifier = Modi
                 round == current -> 0.6f
                 else -> 0.25f
             }
-            Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = alpha)))
+            Box(Modifier.weight(1f).height(6.dp).clip(PulseShapes.Pill).background(ink.copy(alpha = alpha)))
         }
     }
 }

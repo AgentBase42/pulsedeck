@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.log
 
 import androidx.compose.foundation.Canvas
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +132,7 @@ fun LogScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: LogView
                         Modifier
                             .widthIn(max = 640.dp)
                             .fillMaxWidth()
-                            .background(PulseColors.LimeWash, RoundedCornerShape(16.dp))
+                            .background(PulseColors.LimeWash, PulseShapes.Tile)
                             .clickable(onClickLabel = "See PulseDeck Pro", onClick = onOpenPro)
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -204,7 +205,7 @@ private fun SummaryGrid(summary: LogSummary, unit: DistanceUnit, modifier: Modif
 
 @Composable
 private fun Tile(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
-    Column(modifier.background(PulseColors.Surface, RoundedCornerShape(16.dp)).padding(14.dp)) {
+    Column(modifier.background(PulseColors.Surface, PulseShapes.Tile).padding(14.dp)) {
         Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
         Text(value, color = if (highlight) PulseColors.Lime else PulseColors.Ink, style = FigureStyle.copy(fontSize = 30.sp), maxLines = 1)
     }
@@ -218,7 +219,7 @@ private fun MinutesChart(summary: LogSummary, modifier: Modifier = Modifier) {
     Column(
         modifier
             .fillMaxWidth()
-            .background(PulseColors.Surface, RoundedCornerShape(16.dp))
+            .background(PulseColors.Surface, PulseShapes.Tile)
             .padding(14.dp),
     ) {
         Row {
@@ -279,7 +280,7 @@ private fun EntryRow(entry: WorkoutLogEntity, unit: DistanceUnit, zone: ZoneId, 
     Row(
         modifier
             .fillMaxWidth()
-            .background(PulseColors.Surface, RoundedCornerShape(16.dp))
+            .background(PulseColors.Surface, PulseShapes.Tile)
             .clickable(onClickLabel = "Edit", onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.animateColorAsState
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -243,8 +244,8 @@ private fun Details(state: SessionState, unit: DistanceUnit) {
             Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(value, color = PulseColors.Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(PulseColors.SurfaceHigh)) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(10.dp).clip(RoundedCornerShape(5.dp)).background(PulseColors.Lime))
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(PulseShapes.Pill).background(PulseColors.SurfaceHigh)) {
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(10.dp).clip(PulseShapes.Pill).background(PulseColors.Lime))
         }
         Row {
             Text("Elapsed ${Format.duration(s.elapsedMs)}", color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))

@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.workout
 
 import androidx.compose.animation.core.Animatable
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -132,7 +133,7 @@ internal fun FinishScreen(
                 Modifier
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .background(PulseColors.Surface, RoundedCornerShape(20.dp))
+                    .background(PulseColors.Surface, PulseShapes.Card)
                     .padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,7 +164,7 @@ internal fun FinishScreen(
                     )
                 },
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
-                shape = RoundedCornerShape(28.dp),
+                shape = PulseShapes.Pill,
             ) {
                 Icon(Icons.Filled.Share, contentDescription = null, tint = PulseColors.Ink)
                 Text("  Share", color = PulseColors.Ink, fontWeight = FontWeight.Bold)
@@ -174,7 +175,7 @@ internal fun FinishScreen(
                     onDone()
                 },
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().height(60.dp),
-                shape = RoundedCornerShape(30.dp),
+                shape = PulseShapes.Pill,
                 colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
             ) { Text(if (stats.isEmpty) "Done" else "Save and finish", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
         }
@@ -185,7 +186,7 @@ internal fun FinishScreen(
 
 @Composable
 private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.background(PulseColors.Surface, RoundedCornerShape(16.dp)).padding(14.dp)) {
+    Column(modifier.background(PulseColors.Surface, PulseShapes.Tile).padding(14.dp)) {
         Text(label, color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
         Text(value, color = PulseColors.Ink, style = FigureStyle.copy(fontSize = 28.sp), maxLines = 1)
     }

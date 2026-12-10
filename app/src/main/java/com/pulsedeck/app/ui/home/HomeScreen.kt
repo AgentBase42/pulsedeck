@@ -1,6 +1,7 @@
 package com.pulsedeck.app.ui.home
 
 import androidx.compose.foundation.background
+import com.pulsedeck.app.ui.theme.PulseShapes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -172,10 +173,10 @@ private fun QuickTabataCard(onStart: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(PulseShapes.Card)
             // Lime light leaking in from the top right, as in design option 1.
             .background(Brush.radialGradient(listOf(PulseColors.LimeDeep, PulseColors.Surface), center = Offset(900f, 0f), radius = 900f))
-            .border(1.dp, Color(0xFF2F3A17), RoundedCornerShape(24.dp))
+            .border(1.dp, Color(0xFF2F3A17), PulseShapes.Card)
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -185,7 +186,7 @@ private fun QuickTabataCard(onStart: () -> Unit) {
         Button(
             onClick = onStart,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp),
-            shape = RoundedCornerShape(26.dp),
+            shape = PulseShapes.Pill,
         ) { Text("Start", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
     }
 }
@@ -206,7 +207,7 @@ private fun SavedWorkoutCard(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(PulseShapes.Card)
             .background(PulseColors.Surface)
             .clickable(onClickLabel = "Start ${workout.config.name}", onClick = onStart)
             .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
