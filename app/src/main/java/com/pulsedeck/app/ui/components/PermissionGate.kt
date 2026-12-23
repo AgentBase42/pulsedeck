@@ -23,8 +23,11 @@ import androidx.core.content.ContextCompat
  * why, so the request never arrives cold. The workout starts whatever the answer is; a GPS goal without
  * location just shows that it is waiting for GPS.
  */
-/** The primer shows once per app run; after that a denied permission doesn't nag before every workout. */
-private var primedThisRun = false
+/**
+ * Permissions already explained in this app run, so a denied one doesn't nag before every workout. Tracked
+ * per permission: having explained notifications must never let the location prompt appear cold.
+ */
+private val primedThisRun = mutableSetOf<String>()
 
 @Composable
 fun rememberStartGate(onReady: () -> Unit): (needsLocation: Boolean) -> Unit {
@@ -44,7 +47,7 @@ fun rememberStartGate(onReady: () -> Unit): (needsLocation: Boolean) -> Unit {
             text = {
                 Text(
                     buildString {
-                        if (location) append("PulseDeck uses GPS while this run is going to count your distance and add rounds until you reach your goal. Nothing is stored or sent.")
+                        if (location) append("PulseDeck uses GPS while this run is going to count your distance and add rounds until you reach your goal. Your total distance is saved in your log. Your route isn't saved, and your location isn't sent anywhere.")
                         if (location && notifications) append("\n\n")
                         if (notifications) append("A notification shows the countdown with pause and skip, so you can lock your phone mid-workout.")
                     },
@@ -77,9 +80,9 @@ fun rememberStartGate(onReady: () -> Unit): (needsLocation: Boolean) -> Unit {
             }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
             when {
                 missing.isEmpty() -> latestOnReady.value()
-                primedThisRun -> launcher.launch(missing.toTypedArray())
+                primedThisRun.containsAll(missing) -> launcher.launch(missing.toTypedArray())
                 else -> {
-                    primedThisRun = true
+                    primedThisRun += missing
                     primer = missing
                 }
             }

@@ -35,6 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import com.pulsedeck.app.share.ShareCard
 import com.pulsedeck.app.share.ShareCardData
@@ -103,11 +105,10 @@ fun LogEntrySheet(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
+            val dateText = LocalDate.ofEpochDay(dateEpochDay).format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault()))
             OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null)
-                Text(
-                    "  " + LocalDate.ofEpochDay(dateEpochDay).format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault())),
-                )
+                Text("  $dateText", Modifier.semantics { contentDescription = "Workout date, $dateText" })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NumberField("Duration", "min", minutes, { minutes = it }, Modifier.weight(1f))

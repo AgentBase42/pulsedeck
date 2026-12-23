@@ -56,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pulsedeck.app.data.SavedWorkout
 import com.pulsedeck.app.data.UserSettings
+import com.pulsedeck.app.ui.components.SectionTitle
 import com.pulsedeck.app.ui.components.rememberStartGate
 import com.pulsedeck.app.ui.preview
 import com.pulsedeck.app.ui.theme.PulseColors
@@ -136,14 +137,14 @@ fun HomeScreen(
                 item(key = "weekly") { WeeklyGoalCard(weekly, onClick = onOpenLog) }
             }
             item(key = "presets-header", span = { GridItemSpan(maxLineSpan) }) {
-                Text("Ready-made", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                SectionTitle("Ready-made", Modifier.padding(top = 8.dp))
             }
             item(key = "presets", span = { GridItemSpan(maxLineSpan) }) {
                 PresetRow(onOpen = onOpenPreset, onStart = startWorkout)
             }
             if (state.workouts.isNotEmpty()) {
                 item(key = "saved-header", span = { GridItemSpan(maxLineSpan) }) {
-                    Text("Saved workouts", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                    SectionTitle("Saved workouts", Modifier.padding(top = 8.dp))
                 }
             }
             if (!state.loading && state.workouts.isEmpty()) {

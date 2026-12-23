@@ -68,6 +68,9 @@ interface WorkoutLogDao {
 
     @Query("DELETE FROM workout_log WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM workout_log")
+    suspend fun deleteAll()
 }
 
 @Singleton
@@ -85,6 +88,7 @@ class WorkoutLogRepository @Inject constructor(private val dao: WorkoutLogDao) {
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+    suspend fun deleteAll() = dao.deleteAll()
 }
 
 /** v1 -> v2 adds the workout log. Hand-written because v1's schema JSON was never committed. */

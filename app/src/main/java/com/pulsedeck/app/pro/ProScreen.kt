@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
 import com.pulsedeck.app.BuildConfig
+import com.pulsedeck.app.LegalActivity
+import com.pulsedeck.app.LegalDoc
 import com.pulsedeck.app.ui.theme.PulseColors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -52,8 +55,8 @@ class ProViewModel @Inject constructor(val pro: ProManager) : ViewModel()
 
 /** What Pro adds. The free app stays a complete workout timer. */
 val PRO_FEATURES = listOf(
-    "Health Connect sync" to "Workouts go to Google Fit, Samsung Health and more",
-    "Heart rate straps" to "Live BPM from any Bluetooth strap, saved to your log",
+    "Health Connect sync" to "Share workouts with other apps that use Health Connect",
+    "Heart rate straps" to "Live BPM from straps that use standard Bluetooth heart rate",
     "Your own circuits" to "Build workouts with as many moves as you like",
     "Full log history" to "Every week, month and year, not just the last 30 days",
     "Backup and CSV export" to "Keep your own copy and open your log in a spreadsheet",
@@ -67,6 +70,7 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
     val message by viewModel.pro.message.collectAsStateWithLifecycle()
     val debugUnlocked by viewModel.pro.debugUnlocked.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val context = LocalContext.current
 
     Scaffold(
         containerColor = PulseColors.Canvas,
@@ -83,12 +87,12 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
         ) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(
-                    if (isPro) "You have Pro" else "One payment. Yours for good.",
+                    if (isPro) "You have Pro" else "One payment. No subscription.",
                     style = MaterialTheme.typography.headlineMedium,
                     color = if (isPro) PulseColors.Lime else PulseColors.Ink,
                 )
                 Text(
-                    if (isPro) "Thanks for supporting PulseDeck by Wise Wallet Wares." else "No subscription. The timer, ready-made workouts, widget and sharing stay free.",
+                    if (isPro) "Thanks for supporting PulseDeck by Wise Wallet Wares." else "The timer, ready-made workouts, widget and sharing stay free.",
                     color = PulseColors.InkSoft,
                 )
                 Column(
@@ -113,6 +117,15 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
                         colors = ButtonDefaults.buttonColors(containerColor = PulseColors.Lime, contentColor = PulseColors.Canvas),
                     ) { Text(price?.let { "Unlock Pro · $it" } ?: "Unlock Pro", style = ButtonLabelStyle) }
                     TextButton(onClick = viewModel.pro::restore, modifier = Modifier.fillMaxWidth()) { Text("Restore purchase") }
+                }
+                Text(
+                    "Google Play handles payment and refunds. Ask Google Play within 48 hours of buying, or contact us after that through the support email on our Google Play page. Your legal rights still apply.",
+                    color = PulseColors.InkSoft,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { LegalActivity.open(context, LegalDoc.TERMS) }) { Text("Terms of use") }
+                    TextButton(onClick = { LegalActivity.open(context, LegalDoc.PRIVACY) }) { Text("Privacy policy") }
                 }
                 message?.let { Text(it, color = PulseColors.InkSoft) }
                 if (BuildConfig.DEBUG) {

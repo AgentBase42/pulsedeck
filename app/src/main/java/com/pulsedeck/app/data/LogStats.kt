@@ -61,7 +61,8 @@ data class LogWindow(val period: LogPeriod, val start: LocalDate, val endExclusi
     }
 }
 
-data class LogBucket(val label: String, val minutes: Double)
+/** [label] is the short axis label and can be blank; [name] says the day or month in full, for screen readers. */
+data class LogBucket(val label: String, val minutes: Double, val name: String = label)
 
 data class LogSummary(
     val workouts: Int,
@@ -95,16 +96,20 @@ object LogStats {
         return when (window.period) {
             LogPeriod.WEEK -> (0L until 7L).map { i ->
                 val day = window.start.plusDays(i)
-                LogBucket(day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), minutes { it == day })
+                LogBucket(day.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), minutes { it == day }, day.dayOfWeek.getDisplayName(TextStyle.FULL, locale))
             }
             LogPeriod.MONTH -> (0 until window.start.lengthOfMonth()).map { i ->
                 val day = window.start.plusDays(i.toLong())
                 // Label every 7th day so the axis stays readable.
-                LogBucket(if (i % 7 == 0) day.dayOfMonth.toString() else "", minutes { it == day })
+                LogBucket(
+                    label = if (i % 7 == 0) day.dayOfMonth.toString() else "",
+                    minutes = minutes { it == day },
+                    name = "${day.month.getDisplayName(TextStyle.FULL, locale)} ${day.dayOfMonth}",
+                )
             }
             LogPeriod.YEAR -> (1..12).map { m ->
                 val month = window.start.withMonth(m)
-                LogBucket(month.month.getDisplayName(TextStyle.NARROW, locale), minutes { it.monthValue == m })
+                LogBucket(month.month.getDisplayName(TextStyle.NARROW, locale), minutes { it.monthValue == m }, month.month.getDisplayName(TextStyle.FULL, locale))
             }
         }
     }

@@ -14,6 +14,7 @@ import com.pulsedeck.app.session.CueMoment
 import com.pulsedeck.app.session.CuePlayer
 import com.pulsedeck.app.session.VoiceOption
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -63,12 +64,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pulsedeck.app.BuildConfig
-import com.pulsedeck.app.PrivacyPolicyActivity
+import com.pulsedeck.app.LegalActivity
+import com.pulsedeck.app.LegalDoc
 import com.pulsedeck.app.data.BackupManager
 import com.pulsedeck.app.data.SettingsRepository
 import com.pulsedeck.app.data.UserSettings
+import com.pulsedeck.app.data.WorkoutLogRepository
 import com.pulsedeck.app.data.WorkoutStyle
 import com.pulsedeck.app.ui.components.ChoiceRow
+import com.pulsedeck.app.ui.components.SectionTitle
 import com.pulsedeck.app.ui.components.StepperRow
 import com.pulsedeck.core.timer.DistanceUnit
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -86,6 +90,7 @@ import kotlinx.coroutines.launch
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val backup: BackupManager,
+    private val log: WorkoutLogRepository,
     val health: HealthSync,
     val strap: HeartRateMonitor,
     pro: ProManager,
@@ -113,6 +118,15 @@ class SettingsViewModel @Inject constructor(
                 }
                 "Restored ${result.workoutsAdded} workouts and ${result.logAdded} log entries. Anything already here was kept."
             }.getOrElse { "That file couldn't be restored. Pick a PulseDeck backup (.json)." }
+        }
+    }
+
+    fun deleteLog() {
+        viewModelScope.launch {
+            log.deleteAll()
+            val healthCleared = health.deleteAll()
+            dataMessage.value = if (healthCleared) "Workout log deleted, including the copies in Health Connect."
+            else "Workout log deleted from this phone. If you ever synced to Health Connect, delete those copies in Health Connect."
         }
     }
 
@@ -216,13 +230,13 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
                 .padding(16.dp)
                 .widthIn(max = 640.dp),
         ) {
-            Text("Distance units", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+            SectionTitle("Distance units", Modifier.padding(bottom = 8.dp))
             ChoiceRow(
                 options = listOf(DistanceUnit.KILOMETERS to "Kilometers", DistanceUnit.MILES to "Miles"),
                 selected = settings.unit,
                 onSelect = viewModel::setUnit,
             )
-            Text("Weekly goal", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+            SectionTitle("Weekly goal", Modifier.padding(top = 24.dp))
             StepperRow(
                 "Workouts per week",
                 if (settings.weeklyGoal == 0) "Off" else settings.weeklyGoal.toString(),
@@ -230,7 +244,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
                 onPlus = { viewModel.setWeeklyGoal(settings.weeklyGoal + 1) },
                 minusEnabled = settings.weeklyGoal > 0,
             )
-            Text("Workout screen", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
+            SectionTitle("Workout screen", Modifier.padding(top = 24.dp, bottom = 8.dp))
             ChoiceRow(
                 options = listOf(WorkoutStyle.RING to "Pulse Ring", WorkoutStyle.FLOOD to "Phase Flood"),
                 selected = settings.workoutStyle,
@@ -242,7 +256,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 6.dp),
             )
-            Text("Cues", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+            SectionTitle("Cues", Modifier.padding(top = 24.dp))
             ToggleRow("Beeps", "Countdown beeps and a tone at each phase change", settings.sound, viewModel::setSound)
             ToggleRow("Vibration", "Buzz at each phase change, handy with music on", settings.vibration, viewModel::setVibration)
             ToggleRow("Voice", "Says each phase out loud, like \"Work\", \"Rest\" or \"Run\"", settings.voice, viewModel::setVoice)
@@ -263,16 +277,18 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}, viewModel: Se
             ConnectionsSection(settings, viewModel, isPro, onOpenPro)
             DataSection(viewModel, isPro, onOpenPro)
 
-            Text("About", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+            SectionTitle("About", Modifier.padding(top = 24.dp))
             ListItem(
                 headlineContent = { Text("PulseDeck by Wise Wallet Wares") },
                 supportingContent = { Text("Workout timer · version ${BuildConfig.VERSION_NAME}") },
             )
             val context = LocalContext.current
-            ListItem(
-                headlineContent = { Text("Privacy policy") },
-                modifier = Modifier.clickable { context.startActivity(Intent(context, PrivacyPolicyActivity::class.java)) },
-            )
+            LegalDoc.entries.forEach { doc ->
+                ListItem(
+                    headlineContent = { Text(doc.title) },
+                    modifier = Modifier.clickable { LegalActivity.open(context, doc) },
+                )
+            }
         }
     }
 }
@@ -300,9 +316,9 @@ private fun DataSection(viewModel: SettingsViewModel, isPro: Boolean, onOpenPro:
     val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::restore)
     }
-    Text("Your data", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+    SectionTitle("Your data", Modifier.padding(top = 24.dp))
     Text(
-        "Your workouts and log back up to your Google account automatically. You can also keep your own copy.",
+        "If device backup is on in Android settings, your workouts and log are included in your Google backup. You can also keep your own copy.",
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
     )
@@ -321,6 +337,24 @@ private fun DataSection(viewModel: SettingsViewModel, isPro: Boolean, onOpenPro:
         supportingContent = { Text("Open it in Sheets or Excel") },
         modifier = Modifier.clickable { if (!isPro) onOpenPro() else exportCsv.launch("pulsedeck-log-$today.csv") },
     )
+    // Free on purpose: people must be able to erase entries the free log no longer shows.
+    var confirmDelete by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text("Delete workout log") },
+        supportingContent = { Text("Removes every logged workout. Saved workouts and settings stay") },
+        modifier = Modifier.clickable { confirmDelete = true },
+    )
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete your workout log?") },
+            text = { Text("This deletes every logged workout, including any older than 30 days, and can't be undone. Copies PulseDeck wrote to Health Connect are deleted too if it still has access.") },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; viewModel.deleteLog() }) { Text("Delete log", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 }
 
@@ -329,6 +363,8 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
     val context = LocalContext.current
     var note by remember { mutableStateOf<String?>(null) }
     var picking by remember { mutableStateOf(false) }
+    var explainHealth by remember { mutableStateOf(false) }
+    var explainStrap by remember { mutableStateOf(false) }
 
     val healthPermissions = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         val ok = granted.containsAll(viewModel.health.permissions)
@@ -336,13 +372,13 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
         note = if (ok) null else "Health Connect permissions weren't granted, so syncing stays off."
     }
     val bluetoothPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.all { it }) picking = true else note = "PulseDeck needs Bluetooth permission to find your strap."
+        if (result.values.all { it }) picking = true else note = "PulseDeck can't find your strap without that permission."
     }
 
-    Text("Connections", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 24.dp))
+    SectionTitle("Connections", Modifier.padding(top = 24.dp))
     ListItem(
         headlineContent = { Text("Sync to Health Connect") },
-        supportingContent = { Text("Send workouts to Google Fit, Samsung Health and others, and pull in heart rate from your watch") },
+        supportingContent = { Text("Share workouts with other apps you allow, and add heart rate from your watch to your log") },
         trailingContent = { Switch(checked = settings.healthConnect, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = settings.healthConnect, role = Role.Switch) { on ->
             when {
@@ -357,24 +393,56 @@ private fun ConnectionsSection(settings: UserSettings, viewModel: SettingsViewMo
                         )
                     }
                 }
-                else -> healthPermissions.launch(viewModel.health.permissions)
+                else -> explainHealth = true
             }
         },
     )
     ListItem(
         headlineContent = { Text("Heart rate strap") },
         supportingContent = {
-            Text(if (settings.strapName.isBlank()) "Not set up. Works with Polar, Garmin, Wahoo and other Bluetooth straps" else "${settings.strapName} · connects when a workout starts")
+            Text(if (settings.strapName.isBlank()) "Not set up. Works with straps that use standard Bluetooth heart rate" else "${settings.strapName} · connects when a workout starts")
         },
         modifier = Modifier.clickable {
             if (!isPro) onOpenPro()
             else if (viewModel.strap.hasPermission) picking = true
-            else bluetoothPermissions.launch(HeartRateMonitor.requiredPermissions)
+            else explainStrap = true
         },
     )
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
 
+    if (explainHealth) {
+        PermissionPrimer(
+            title = "Sync to Health Connect?",
+            text = "PulseDeck will write each workout you log to Health Connect: its name, type, times and notes, plus distance and calories. " +
+                "It will read your heart rate during those workouts to save the average in your log.\n\n" +
+                "Other apps can see this only if you allow them in Health Connect. Nothing is sent to Wise Wallet Wares. You can turn syncing off here at any time.",
+            onAgree = { explainHealth = false; healthPermissions.launch(viewModel.health.permissions) },
+            onDismiss = { explainHealth = false },
+        )
+    }
+    if (explainStrap) {
+        PermissionPrimer(
+            title = "Connect a heart rate strap?",
+            text = "PulseDeck uses Bluetooth to find your strap and read your heart rate during workouts. The average is saved in your log on this phone." +
+                // Before Android 12 a Bluetooth scan needs the location permission, which looks alarming without a reason.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) "\n\nThis version of Android asks for location permission to search for Bluetooth devices. PulseDeck doesn't use your location for this." else "",
+            onAgree = { explainStrap = false; bluetoothPermissions.launch(HeartRateMonitor.requiredPermissions) },
+            onDismiss = { explainStrap = false },
+        )
+    }
     if (picking) StrapPicker(viewModel, hasStrap = settings.strapAddress.isNotBlank(), onDone = { picking = false })
+}
+
+/** Says what will be used and why before the system prompt, and moves on only when the user agrees. */
+@Composable
+private fun PermissionPrimer(title: String, text: String, onAgree: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = onAgree) { Text("Agree and continue") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+    )
 }
 
 /** Which voice speaks the cues, how fast and how high. Every change plays a short sample. */
@@ -478,7 +546,7 @@ private fun VoicePicker(voices: List<VoiceOption>?, selected: String, onPick: (S
                     else -> voices.forEach { v -> VoiceRow(v.label, v.detail, v.name == selected) { onPick(v.name) } }
                 }
                 Text(
-                    "Tap a voice to hear it. More voices can be downloaded in your phone's text-to-speech settings.",
+                    "Tap a voice to hear it. Voices that need internet send the spoken words, including your move names, to the voice provider. More voices can be downloaded in your phone's text-to-speech settings.",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )

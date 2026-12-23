@@ -1,5 +1,7 @@
 # Play Store listing copy
 
+Keep the "Good to know" paragraph: Google Play requires the medical disclaimer and the hardware needs in the description of health apps.
+
 PulseDeck is a workout timer first. Running mode is a bonus, and the copy should say that.
 
 ## App name (30 characters max)
@@ -27,7 +29,7 @@ READ IT FROM ACROSS THE ROOM
 • Phase Flood: the whole screen turns red for work and teal for rest
 
 RUNNING MODE (OPTIONAL)
-Set a run/walk interval and a distance, like 3:00 run, 1:00 walk to 3.5 km. PulseDeck works out how many intervals you need. On a treadmill, enter your speeds and it trims the last interval so you finish right on the distance. Outdoors, GPS adds rounds until you get there.
+Set a run/walk interval and a distance, like 3:00 run, 1:00 walk to 3.5 km. PulseDeck works out how many intervals you need. On a treadmill, enter your speeds and it trims the last interval to match your distance. Outdoors, GPS adds rounds until you get there. Distances are estimates.
 
 TRACK YOUR PROGRESS
 • Confetti when you finish, because you earned it
@@ -41,12 +43,15 @@ ON YOUR WRIST AND HOME SCREEN
 • Home screen widget and a Quick Settings tile
 
 PULSEDECK PRO: ONE PAYMENT, NO SUBSCRIPTION
-• Health Connect sync with Google Fit, Samsung Health and more
-• Bluetooth heart rate straps
+• Health Connect sync, to share workouts with other apps you allow
+• Heart rate straps that use standard Bluetooth heart rate (strap sold separately)
 • Your own circuits with as many moves as you like
 • Full log history, backup and CSV export
 
-No account. No ads. Your data stays on your phone.
+No account. No ads. No tracking.
+
+GOOD TO KNOW
+PulseDeck is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Talk to a doctor or other healthcare professional before you start a new exercise program. Outdoor distance needs a phone with GPS. Heart rate needs a compatible strap, or a watch that shares it through Health Connect. The watch app needs Wear OS.
 
 PulseDeck by Wise Wallet Wares.
 

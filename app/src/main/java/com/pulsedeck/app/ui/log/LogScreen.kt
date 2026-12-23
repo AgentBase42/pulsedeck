@@ -256,7 +256,7 @@ private fun MinutesChart(summary: LogSummary, modifier: Modifier = Modifier) {
             Text("Minutes trained", color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             if (peak > 0) Text("Best ${peak.roundToInt()} min", color = PulseColors.InkSoft, style = MaterialTheme.typography.bodySmall)
         }
-        val description = "Minutes trained: " + buckets.filter { it.minutes > 0 }.joinToString { "${it.minutes.roundToInt()}" }.ifEmpty { "none" }
+        val description = "Minutes trained: " + buckets.filter { it.minutes > 0 }.joinToString { "${it.name} ${it.minutes.roundToInt()}" }.ifEmpty { "none" }
         Canvas(
             Modifier
                 .fillMaxWidth()

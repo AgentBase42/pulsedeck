@@ -11,7 +11,7 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 **Workout timer (the core)**
 
 - Quick Tabata (20s / 10s × 8) in one tap
-- Ready-made workouts: 30/30 HIIT, full-body and core circuits, EMOM, boxing rounds, Couch to 5K, sprints, treadmill run/walk and a stretch. Start one straight away or tweak it first
+- Ready-made workouts: 30/30 HIIT, full-body and core circuits, EMOM, boxing rounds, a run/walk starter, sprints, treadmill run/walk and a stretch. Start one straight away or tweak it first
 - Name your moves (for example "Burpees") and your rest. Add several moves to make a circuit, each with its own time
 - A weekly goal with a week streak on the home screen
 - Custom workouts (the default "Workout" type, picked ahead of Outdoor GPS and Treadmill) with a start phase (get ready and warm-up), work and rest intervals, rounds, sets with rest between sets, and a finish phase (cool-down)
@@ -29,8 +29,8 @@ It also works for running. Give a run/walk workout a distance goal and PulseDeck
 
 **Health and heart rate**
 
-- Optional Health Connect sync: workouts, distance and calories go to Google Fit, Samsung Health and others, and heart rate from your watch comes back into the log
-- Bluetooth heart rate straps (any strap using the standard Heart Rate Service): live BPM on the workout screen and average heart rate saved to the log
+- Optional Health Connect sync: workouts, distance, calories and notes are shared with the apps you allow, and heart rate from your watch comes back into the log
+- Bluetooth heart rate straps (straps that use the standard Heart Rate Service): live BPM on the workout screen and average heart rate saved to the log
 
 **Wear OS watch app**
 
@@ -93,13 +93,13 @@ Requires JDK 17+ and the Android SDK (compileSdk 37).
 
 See [docs/release.md](docs/release.md) for signing, Play Console setup, the Data safety answers and the pre-launch checklist, and [docs/play-store-listing.md](docs/play-store-listing.md) for the store copy. Crash reports come from Android vitals in Play Console, so no crash SDK is bundled.
 
-## Privacy
+## Privacy and legal
 
-See [docs/privacy-policy.md](docs/privacy-policy.md). The same text is in the app under Settings, Privacy policy.
+The [privacy policy](app/src/main/assets/legal/privacy-policy.md), [terms of use](app/src/main/assets/legal/terms.md) and [open-source licenses](app/src/main/assets/legal/licenses.md) ship inside the app (Settings, About). Edit those files only, then run `python3 scripts/build_legal_pages.py` to rebuild the web copies in `docs/web`.
 
 ## Credits
 
-Numbers use [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) by Jeremy Tribby, under the SIL Open Font License 1.1.
+Numbers use [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) by Jeremy Tribby, under the SIL Open Font License 1.1. The full license text ships in the app, as that license requires.
 
 ---
 

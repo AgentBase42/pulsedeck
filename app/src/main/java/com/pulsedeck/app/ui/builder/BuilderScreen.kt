@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pulsedeck.app.ui.WorkoutPreview
 import com.pulsedeck.app.ui.components.ChoiceRow
+import com.pulsedeck.app.ui.components.SectionTitle
 import com.pulsedeck.app.ui.components.SegmentStrip
 import com.pulsedeck.app.ui.components.StepperRow
 import com.pulsedeck.app.ui.components.rememberStartGate
@@ -305,7 +306,7 @@ private fun TimingSection(
     val treadmill = distance && draft.source == SourceKind.TREADMILL
     val speedUnit = if (unit == DistanceUnit.MILES) "mph" else "km/h"
     Column {
-        Text("Start", style = MaterialTheme.typography.titleMedium)
+        SectionTitle("Start")
         StepperRow(
             "Get ready", Format.duration(draft.prepareSec * 1_000L),
             onMinus = { edit { it.copy(prepareSec = stepSeconds(it.prepareSec, -1)) } },
@@ -329,7 +330,7 @@ private fun TimingSection(
         }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Text("Intervals", style = MaterialTheme.typography.titleMedium)
+        SectionTitle("Intervals")
         StepperRow(
             if (distance) "Run" else "Work", Format.duration(draft.workSec * 1_000L),
             onMinus = { edit { it.copy(workSec = stepSeconds(it.workSec, -1, min = 5)) } },
@@ -378,7 +379,7 @@ private fun TimingSection(
         }
 
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Text("Finish", style = MaterialTheme.typography.titleMedium)
+        SectionTitle("Finish")
         StepperRow(
             "Cool-down", Format.duration(draft.cooldownSec * 1_000L),
             onMinus = { edit { it.copy(cooldownSec = stepSeconds(it.cooldownSec, -1)) } },

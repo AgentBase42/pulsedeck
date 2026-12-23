@@ -42,6 +42,7 @@ a tab bar, and the workout screen must own the whole display.
 - **Colour.** Ink, InkSoft, Surface, SurfaceHigh, Border, Lime `#C6F432` (work, primary
   accent, the only accent), Blue `#3D8BFF` (rest), LimeWash, LimeEdge. No inline hex in
   screens.
+- **Field borders.** `FieldBorder` `#7A828C`, at least 4:1 on every surface. Don't use the quiet `Border` tones for text fields.
 - **Shape.** `PulseShapes.Card` 20dp, `Tile` 16dp, `Pill` 50%. No other radii.
 - **Type.** Material type scale for text; `FigureStyle` (condensed, tabular) for numbers;
   `FigureSize.Tile` 28sp and `Hero` 44sp; `PhaseLabelStyle`, `ButtonLabelStyle`. Display
@@ -53,7 +54,7 @@ a tab bar, and the workout screen must own the whole display.
 - Pulse Ring (Option 1) is the look. Do not apply the Wise Wallet Wares design system;
   the brand appears as the name only.
 - Phase Flood (Option 2) is an optional workout screen (Settings > Workout screen).
-  Its own palette: work red `#E8402F`, rest teal `#0F7C78`, warm-up/cool-down yellow
+  Its own palette: work red `#D63324` (darkened from `#E8402F` so white labels pass WCAG AA), rest teal `#0F7C78`, warm-up/cool-down yellow
   `#FFD23F`. Red there is a phase colour, not a progress or error colour.
 - The Quick Tabata glow on Home is the one gradient in the app. Don't add another.
 - Builder type order: Workout, Outdoor GPS, Treadmill.

@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,17 +54,24 @@ data class StatsInput(
 
 private val EFFORT_WORDS = mapOf(1 to "Easy", 4 to "Steady", 7 to "Hard", 10 to "All out")
 
+private fun effortWord(effort: Int): String = EFFORT_WORDS.entries.last { it.key <= effort }.value
+
 /** Calories, average heart rate, effort 1–10 and notes. Used on the finish screen and the Log page. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsFields(input: StatsInput, onChange: (StatsInput) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "All optional. These are saved in your log on this phone to show your progress. Notes and calories also go to Health Connect if you turned syncing on.",
+            style = MaterialTheme.typography.bodySmall,
+            color = PulseColors.InkSoft,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField("Calories", "kcal", input.calories, { onChange(input.copy(calories = it)) }, Modifier.weight(1f))
             NumberField("Avg heart rate", "bpm", input.avgHeartRate, { onChange(input.copy(avgHeartRate = it)) }, Modifier.weight(1f))
         }
         Text(
-            "How hard was it?" + (input.effort?.let { e -> EFFORT_WORDS.entries.lastOrNull { it.key <= e }?.let { " ${it.value}" } } ?: ""),
+            "How hard was it?" + (input.effort?.let { " ${effortWord(it)}" } ?: ""),
             style = MaterialTheme.typography.titleSmall,
             color = PulseColors.Ink,
         )
@@ -72,7 +81,7 @@ fun StatsFields(input: StatsInput, onChange: (StatsInput) -> Unit, modifier: Mod
                     selected = input.effort == n,
                     // Tapping the selected value again clears it.
                     onClick = { onChange(input.copy(effort = if (input.effort == n) null else n)) },
-                    label = { Text(n.toString()) },
+                    label = { Text(n.toString(), Modifier.semantics { contentDescription = "Effort $n of 10, ${effortWord(n)}" }) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = PulseColors.Lime,
                         selectedLabelColor = PulseColors.Canvas,

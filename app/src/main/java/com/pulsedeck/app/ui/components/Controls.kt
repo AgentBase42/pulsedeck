@@ -11,7 +11,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -57,7 +65,11 @@ fun StepperRow(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(min = 76.dp),
+            // Read out after each tap, so a screen reader user hears the new value without leaving the button.
+            modifier = Modifier.widthIn(min = 76.dp).semantics {
+                contentDescription = "$label: $value"
+                liveRegion = LiveRegionMode.Polite
+            },
         )
         FilledTonalIconButton(onClick = onPlus, enabled = plusEnabled) {
             Icon(Icons.Filled.Add, contentDescription = "Increase $label")
@@ -74,6 +86,8 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
             .clip(PulseShapes.Card)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .selectableGroup()
+            // Options grow together when large text wraps, so the filled pill always matches the row.
+            .height(IntrinsicSize.Min)
             .padding(4.dp),
     ) {
         options.forEach { (value, label) ->
@@ -81,7 +95,8 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
             Box(
                 Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .clip(PulseShapes.Card)
                     .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(value) }),
@@ -91,9 +106,16 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     label,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
                 )
             }
         }
     }
+}
+
+/** A settings-style section title that screen readers can jump between. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = modifier.semantics { heading() })
 }

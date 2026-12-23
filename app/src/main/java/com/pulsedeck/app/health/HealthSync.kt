@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 
 /**
- * Writes logged workouts to Health Connect (so Google Fit, Samsung Health and others see them) and reads
+ * Writes logged workouts to Health Connect (so other apps the user allows can see them) and reads
  * heart rate back from watches and straps. Every record carries a client id derived from the log entry,
  * so re-syncing an edited entry replaces its records instead of duplicating them.
  */
@@ -99,14 +99,28 @@ class HealthSync @Inject constructor(
         }.getOrNull()
     }
 
+    /** Needs only the permission, not the sync switch: turning sync off must not strand records the user later deletes. */
     suspend fun delete(entryId: Long) {
-        if (!enabled()) return
+        if (!hasPermissions()) return
         val hc = client ?: return
         runCatching {
             hc.deleteRecords(ExerciseSessionRecord::class, emptyList(), listOf("pulsedeck-$entryId-session"))
             hc.deleteRecords(DistanceRecord::class, emptyList(), listOf("pulsedeck-$entryId-distance"))
             hc.deleteRecords(ActiveCaloriesBurnedRecord::class, emptyList(), listOf("pulsedeck-$entryId-calories"))
         }
+    }
+
+    /** Removes everything PulseDeck ever wrote. Health Connect limits this to our own records. False when it couldn't. */
+    suspend fun deleteAll(): Boolean {
+        if (!hasPermissions()) return false
+        val hc = client ?: return false
+        return runCatching {
+            // A day of slack covers entries logged with a clock that ran ahead.
+            val everything = TimeRangeFilter.before(Instant.now().plusSeconds(86_400))
+            hc.deleteRecords(ExerciseSessionRecord::class, everything)
+            hc.deleteRecords(DistanceRecord::class, everything)
+            hc.deleteRecords(ActiveCaloriesBurnedRecord::class, everything)
+        }.isSuccess
     }
 
     private suspend fun averageHeartRate(hc: HealthConnectClient, start: Instant, end: Instant): Int? {

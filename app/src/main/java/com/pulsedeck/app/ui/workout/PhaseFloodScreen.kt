@@ -128,7 +128,7 @@ internal fun PhaseFloodWorkout(
         )
         BasicText(
             Format.countdown(s.segmentRemainingMs),
-            style = CountdownStyle.copy(color = if (paused) ink.copy(alpha = 0.6f) else ink, lineHeight = 1.em),
+            style = CountdownStyle.copy(color = if (paused) ink.copy(alpha = 0.8f) else ink, lineHeight = 1.em),
             maxLines = 1,
             // Fill the width on any phone; step sizes keep the digits from jittering each second.
             autoSize = TextAutoSize.StepBased(minFontSize = 72.sp, maxFontSize = 220.sp, stepSize = 4.sp),

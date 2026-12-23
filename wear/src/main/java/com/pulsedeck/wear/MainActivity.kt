@@ -28,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -163,7 +166,7 @@ private fun Running(session: WatchSession, timer: WatchTimer) {
             strokeWidth = 8.dp,
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label(segment, session.config).uppercase() + if (paused) " · PAUSED" else "", color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(label(segment, session.config).uppercase() + if (paused) " · PAUSED" else "", color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text(Format.countdown(s.segmentRemainingMs), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = if (paused) GREY else Color.White)
             if (segment.round > 0) Text("Round ${segment.round}/${s.projectedRounds}", fontSize = 12.sp, color = GREY)
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

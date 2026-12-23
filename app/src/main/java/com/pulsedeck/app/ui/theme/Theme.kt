@@ -33,6 +33,8 @@ object PulseColors {
     val Blue = Color(0xFF3D8BFF)
     val BlueSoft = Color(0xFF8DB8FF)
     val Prepare = Color(0xFF8A919A)
+    /** Text field borders. At least 4:1 on every surface, because the border is what shows where to type. */
+    val FieldBorder = Color(0xFF7A828C)
     /** Hairline around the Quick Tabata hero card. */
     val LimeEdge = Color(0xFF2F3A17)
 }
@@ -49,7 +51,8 @@ fun phaseColor(type: PhaseType): Color = when (type) {
  * takes the phase colour so the phase reads from across the room.
  */
 object FloodColors {
-    val Work = Color(0xFFE8402F)
+    // White text on this is 4.8:1, so small labels pass WCAG AA.
+    val Work = Color(0xFFD63324)
     val Rest = Color(0xFF0F7C78)
     val Easy = Color(0xFFFFD23F)
     val Prepare = Color(0xFF141414)
@@ -95,7 +98,7 @@ private val Scheme = darkColorScheme(
     surfaceContainer = PulseColors.Surface,
     surfaceContainerHigh = PulseColors.SurfaceHigh,
     surfaceContainerHighest = PulseColors.SurfaceHigh,
-    outline = PulseColors.BorderStrong,
+    outline = PulseColors.FieldBorder,
     outlineVariant = PulseColors.Border,
 )
 

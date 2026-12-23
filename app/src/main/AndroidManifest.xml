@@ -61,9 +61,9 @@
                 android:value="User-started interval workout timer that must keep counting and cueing while the screen is off." />
         </service>
 
-        <!-- Privacy policy. Also the screen Health Connect opens when it explains our permissions. -->
+        <!-- Privacy policy, terms and licenses. Opens on the privacy policy when Health Connect explains our permissions. -->
         <activity
-            android:name=".PrivacyPolicyActivity"
+            android:name=".LegalActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
@@ -73,7 +73,7 @@
             android:name="ViewPermissionUsageActivity"
             android:exported="true"
             android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
-            android:targetActivity=".PrivacyPolicyActivity">
+            android:targetActivity=".LegalActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />

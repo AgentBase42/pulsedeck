@@ -43,9 +43,9 @@ object Presets {
             ),
         ),
         Preset(
-            "c25k-w1", "Running",
+            "run-walk-starter", "Running",
             IntervalConfig(
-                name = "Couch to 5K: week 1", warmupSec = 300, workSec = 60, restSec = 90, rounds = 8, cooldownSec = 300,
+                name = "Run/walk starter", warmupSec = 300, workSec = 60, restSec = 90, rounds = 8, cooldownSec = 300,
                 restLabel = "Walk", exercises = listOf(Exercise("Run")),
             ),
         ),

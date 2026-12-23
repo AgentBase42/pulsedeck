@@ -40,6 +40,9 @@ so later work starts from the same decisions. Last updated 2026-12-10.
 | **Music ducking is optional, off by default** | Some people want their music untouched, so it's left off unless they turn it on. |
 | **Pace coaching was skipped** | Left out of the improvement list on purpose to keep the app timer-focused. |
 | **Crash reports from Play Console Android vitals, not Firebase** | There's no SDK and no extra data collection, so the privacy policy's "no analytics" promise stays true. |
+| **Legal text lives in `app/src/main/assets/legal`** | The app and the web pages are built from the same files, so the policy people read is always the one that ships. |
+| **No brand names for training plans or partner apps** | "Couch to 5K" is a registered trademark of Active Network, so the preset is "Run/walk starter". Health Connect copy doesn't name other apps, because we can't vouch for them. |
+| **Deleting the log is free** | People must be able to erase entries the free 30-day log no longer shows. |
 | **Voice options are free** | You can pick any speech voice already on the phone (offline voices are listed first, so cues work in a gym with no signal) and set its speed and pitch. Every change plays a sample. |
 | **Coach styles: Plain, Calm, Hype, Drill, Inspirational** | Each style adds a short line after the phase name. The name always comes first, so a half-heard cue still works. Phases under 8 seconds only get the name. Plain is the default. |
 | **Inspirational lines are original** | They are written in a motivational-speaker style, but they never use real speakers' names, quotes, catchphrases or voice imitation. That avoids likeness and copyright problems on the Play Store. |
